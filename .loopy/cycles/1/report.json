@@ -1,0 +1,31 @@
+{
+  "type": "cycle_report",
+  "cycle": 1,
+  "window": {
+    "start": "2026-11-30T00:00:00+11:00",
+    "end": "2026-12-07T00:00:00+11:00"
+  },
+  "budget_used": {
+    "tokens": 0,
+    "usd": 0,
+    "cap_usd": 25,
+    "by_pool": {
+      "core": 0
+    }
+  },
+  "shipped": [],
+  "rejected": [],
+  "carried": [
+    "prop-1-4"
+  ],
+  "primary": {
+    "start": 75.03,
+    "end": 75.03
+  },
+  "overfit_flag": false,
+  "lessons": [
+    "(cycle 1) Any change to docs/brand/ is needs-human. Keep brand-page fixes in their own proposal so index-only wins can be kept without waiting.",
+    "(cycle 1) De-duplicating the base64 masks removes 46.6 KB raw but only 1.1 KB gzipped (54,648 to 53,537). Expect the gain in the no-duplicates check, not the weight guard.",
+    "(cycle 1) Name-matching projects was too loose ('Loopy' appears in the lede). The projects check now looks for a link to each README URL."
+  ]
+}

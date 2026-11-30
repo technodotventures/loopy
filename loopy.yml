@@ -14,7 +14,7 @@ funding:
   approvers: ["@techno-optimus", "@rohamgoudarz"]   # TODO(human): confirm, or swap for a team
   pools:
     - id: core
-      cap: { usd_per_month: 100 }
+      cap: { usd_per_month: 100 }       # TODO(human): confirm
 
 budget:
   per_experiment: { tokens: 300k, minutes: 20 }
@@ -48,6 +48,7 @@ targets:
     - brand/**
 
 evaluators:
+  # TODO(human): confirm the evaluators and gates below. They define "better" for the site.
   # Primary. 0-100: spec fidelity, links, accessibility, meta tags, page weight.
   # Facts are read from SPEC.md and README.md at run time. Run with --explain to see every check.
   - id: site
