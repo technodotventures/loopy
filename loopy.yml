@@ -1,0 +1,84 @@
+# loopy.yml: Loopy improving its own website, loopy.systems (docs/).
+# Humans own this file; agents can never edit it. Spec: SPEC.md
+loopy: "0.1"
+project: loopy
+
+cadence:
+  mode: scheduled
+  every: 1w
+  start: 2026-12-07                     # a Monday
+  timezone: Australia/Sydney
+
+funding:
+  model: owner
+  approvers: ["@techno-optimus", "@rohamgoudarz"]   # TODO(human): confirm, or swap for a team
+  pools:
+    - id: core
+      cap: { usd_per_month: 100 }
+
+budget:
+  per_experiment: { tokens: 300k, minutes: 20 }
+  per_cycle:      { tokens: 5M, usd: 25 }
+  per_day:        { usd: 10 }
+  per_user:       { requests_per_day: 3 }
+  on_exhausted: report
+
+sources:
+  - id: requests
+    adapter: github-issues
+    with: { labels: ["loopy:request", bug, feedback] }
+
+targets:
+  # This loop improves the website and nothing else. The spec, schemas, tools and
+  # templates change through normal, human-reviewed PRs.
+  editable: ["docs/**"]
+  frozen:
+    - docs/CNAME                        # the domain
+    - SPEC.md                           # the site is scored against these, so they can't move
+    - README.md
+    - schema/**
+    - tools/**
+    - templates/**
+    - examples/**
+    - tests/**
+    - brand/**
+
+evaluators:
+  # Primary. 0-100: spec fidelity, links, accessibility, meta tags, page weight.
+  # Facts are read from SPEC.md and README.md at run time. Run with --explain to see every check.
+  - id: site
+    run: python3 .loopy/evaluators/site_score.py
+    metric: site_score
+    direction: up
+  # Guard: gzipped bytes of docs/index.html. A change may not add more than 1 KB.
+  - id: weight
+    run: python3 .loopy/evaluators/site_score.py --weight
+    metric: index_gzip_bytes
+    direction: down
+    tolerance: 1024
+  # Required: both pages parse, every section is still there, the CNAME is untouched.
+  - id: structure
+    run: python3 .loopy/evaluators/site_score.py --structure
+    required: true
+  # Required: the repo's own CI still passes.
+  - id: repo-ci
+    run: python3 tools/validate.py loopy.yml templates/loopy.yml examples/*.yml && python3 -m unittest discover -s tests
+    required: true
+  # No sealed evaluator yet, so this loop is L2, not L4.
+  # TODO(human): a sealed check, e.g. Lighthouse in CI or a monthly human design review.
+
+gates:
+  primary: site
+  keep_if: required_pass and primary_improves
+  min_improvement: 0.1
+  human_signoff: ["docs/brand/**"]      # brand assets always need the team (CONTRIBUTING.md)
+  max_prs_per_cycle: 3
+  auto_merge: false
+
+runner:
+  adapter: gh-aw
+  engine: claude
+
+sinks:
+  - adapter: files
+    with: { path: .loopy/cycles/ }

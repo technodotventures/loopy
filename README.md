@@ -75,6 +75,7 @@ One file, `loopy.yml`, declares the whole loop: cadence, budget, sources, what a
 | --- | --- | --- |
 | [Smartware](https://smartware.software) | Self-improving memory for agents and apps | Weekly |
 | [expresso](https://expresso.build) | The language for agents that act | Weekly |
+| [Loopy](https://loopy.systems) | Its own website, scored against this spec | Weekly |
 
 Running Loopy on your project? Add a badge:
 
