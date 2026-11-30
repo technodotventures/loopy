@@ -115,6 +115,9 @@ footer{padding-block:40px 64px;color:var(--quiet);font-size:14px;display:flex;ju
 .proj{border-radius:6px;padding:clamp(24px,3.5vw,40px);display:grid;gap:18px;align-content:start;min-width:0}
 .proj.sm{background:#0E2125;color:#F0F4F5;font-family:"Geist",ui-sans-serif,system-ui,sans-serif}
 .proj.ex{background:#100E0B;color:#F3EBDD}
+.proj.lp{background:#2B1A33;color:#EFEAF4;grid-column:1/-1}
+.lpwm{display:block;height:40px;width:auto}
+.proj .plinks{display:flex;gap:10px;flex-wrap:wrap}
 .pbrand{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .smlock{display:inline-flex;align-items:center;gap:12px}
 .smlock svg{width:28px;height:28px}
@@ -456,7 +459,7 @@ footer a{color:var(--quiet)}
   <div class="tw"><table class="adapters">
     <thead><tr><th>Kind</th><th>What it does</th><th>Built in (v0.1)</th></tr></thead>
     <tbody>
-      <tr><td>Source</td><td class="quiet">Brings signals in</td><td class="mono">intake, files, webhook, rss, arxiv, github-issues, github-releases</td></tr>
+      <tr><td>Source</td><td class="quiet">Brings signals in</td><td class="mono">intake, files, webhook, rss, arxiv, github-issues, github-discussions, github-releases</td></tr>
       <tr><td>Evaluator</td><td class="quiet">Scores a change</td><td class="mono">command, pytest, unittest, benchmark-json</td></tr>
       <tr><td>Runner</td><td class="quiet">Runs the agent stages within budget</td><td class="mono">local, gh-aw, claude-code, codex</td></tr>
       <tr><td>Sink</td><td class="quiet">Publishes progress</td><td class="mono">feed, files, github-projects, slack, discord</td></tr>
@@ -489,8 +492,18 @@ footer a{color:var(--quiet)}
       </dl>
       <a class="plink" href="https://expresso.build">expresso.build <span aria-hidden="true">&#8599;</span></a>
     </article>
+    <article class="proj lp">
+      <div class="pbrand"><svg class="lpwm" viewBox="0 30 340 160" role="img" aria-label="loopy"><g fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><g stroke="#EFEAF4"><path d="M20 50 H34 V126 Q34 140 48 140"/><path d="M209 90 V176"/><path d="M209 115 A25 25 0 1 1 209 115.1"/><path d="M276 90 L298 140 M320 90 L290 176"/></g><g stroke="#EE9A2E"><path d="M108.01 103.36 L110.88 105.93 M132.56 125.35 L140.65 132.60 A29 29 0 1 0 136.05 94.65"/><path d="M136.05 94.65 L111.34 130.84 A21 21 0 1 1 108.01 103.36"/></g></g></svg><span class="pstate"><i></i>Autonomously improving</span></div>
+      <p class="ptag">This website. Loopy runs on its own site, scored against its own spec.</p>
+      <dl>
+        <div><dt>cadence</dt><dd>weekly</dd></div>
+        <div><dt>evaluators</dt><dd>site score (fidelity to the spec, links, accessibility, meta, page weight), page-weight guard, structure check</dd></div>
+        <div><dt>signals</dt><dd>community requests, site audits</dd></div>
+      </dl>
+      <div class="plinks"><a class="plink" href="https://loopy.systems/">loopy.systems <span aria-hidden="true">&#8599;</span></a><a class="plink" href="https://github.com/technodotventures/loopy/blob/main/loopy.yml">loopy.yml <span aria-hidden="true">&#8599;</span></a></div>
+    </article>
   </div>
-  <p class="cap">Anyone can file a request or point either loop at a paper. A triage agent merges duplicates and adds it to the next cycle.</p>
+  <p class="cap">Anyone can file a request or point any of these loops at a paper. A triage agent merges duplicates and adds it to the next cycle.</p>
 </div></section>
 
 <section id="badge"><div class="wrap">
