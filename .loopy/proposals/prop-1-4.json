@@ -1,0 +1,16 @@
+{
+  "type": "proposal",
+  "id": "prop-1-4",
+  "cycle": 1,
+  "signals": [
+    "sig-1-4"
+  ],
+  "hypothesis": "Weight rises from 54 to about 75 (site_score about +4): each embedded mask image appears once, via a CSS custom property.",
+  "change_plan": "Move each data: URI into a custom property and point -webkit-mask and mask at it.",
+  "touches": [
+    "docs/index.html"
+  ],
+  "needs_signoff": false,
+  "est_tokens": 25000,
+  "status": "carried"
+}

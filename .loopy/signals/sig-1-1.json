@@ -1,0 +1,13 @@
+{
+  "type": "signal",
+  "id": "sig-1-1",
+  "source": "audit",
+  "kind": "bug",
+  "title": "Site's adapter table leaves out github-discussions, and lists no project card for Loopy itself",
+  "body": "SPEC.md section 5 lists eight built-in source adapters; the site's #adapters table shows seven. README.md now lists Loopy as a project improving with Loopy; #projects has no card for it.",
+  "author": "site_score.py --explain",
+  "created": "2026-12-01T09:00:00+11:00",
+  "votes": 1,
+  "score": 0.8,
+  "cycle": 1
+}

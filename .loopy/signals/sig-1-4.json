@@ -1,0 +1,13 @@
+{
+  "type": "signal",
+  "id": "sig-1-4",
+  "source": "audit",
+  "kind": "feedback",
+  "title": "47 KB of base64 mask images appear twice in index.html",
+  "body": "The partner wordmarks and the Techno Ventures mark are embedded once for -webkit-mask and again for mask.",
+  "author": "site_score.py --explain",
+  "created": "2026-12-01T09:00:00+11:00",
+  "votes": 1,
+  "score": 0.5,
+  "cycle": 1
+}

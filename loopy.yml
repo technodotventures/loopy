@@ -6,7 +6,7 @@ project: loopy
 cadence:
   mode: scheduled
   every: 1w
-  start: 2026-12-07                     # a Monday
+  start: 2026-11-30                     # a Monday. Cycle 1 was run by hand; cycle 2 is the first scheduled one
   timezone: Australia/Sydney
 
 funding:
@@ -27,6 +27,10 @@ sources:
   - id: requests
     adapter: github-issues
     with: { labels: ["loopy:request", bug, feedback] }
+  # Findings from a maintainer's or agent's audit, written as Signal files.
+  - id: audit
+    adapter: files
+    with: { path: .loopy/signals/ }
 
 targets:
   # This loop improves the website and nothing else. The spec, schemas, tools and

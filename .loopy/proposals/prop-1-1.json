@@ -1,0 +1,16 @@
+{
+  "type": "proposal",
+  "id": "prop-1-1",
+  "cycle": 1,
+  "signals": [
+    "sig-1-1"
+  ],
+  "hypothesis": "Fidelity rises from 94.9 to 100 (site_score about +1.0): the site lists every source adapter in SPEC.md and has a card for each project in README.md.",
+  "change_plan": "Add github-discussions to the Source row. Add a third project card for Loopy, styled like the others, linking to https://loopy.systems/.",
+  "touches": [
+    "docs/index.html"
+  ],
+  "needs_signoff": false,
+  "est_tokens": 12000,
+  "status": "picked"
+}

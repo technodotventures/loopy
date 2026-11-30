@@ -1,0 +1,13 @@
+{
+  "type": "signal",
+  "id": "sig-1-3",
+  "source": "audit",
+  "kind": "bug",
+  "title": "Screen readers hear 8 copy buttons called 'HTML' or 'Markdown', and decorative icons with no label",
+  "body": "The badge section's copy buttons share names across light and dark variants. The six guardrail icons (.ri) and the brand page's SVGs are neither hidden nor labelled. The brand page has no nav landmark.",
+  "author": "site_score.py --explain",
+  "created": "2026-12-01T09:00:00+11:00",
+  "votes": 1,
+  "score": 0.6,
+  "cycle": 1
+}

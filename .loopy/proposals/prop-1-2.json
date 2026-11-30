@@ -1,0 +1,18 @@
+{
+  "type": "proposal",
+  "id": "prop-1-2",
+  "cycle": 1,
+  "signals": [
+    "sig-1-2"
+  ],
+  "hypothesis": "Meta rises from 36 to about 100 (site_score about +12): descriptive titles, a description under 170 characters, og:type, og:image, twitter:card and canonical URLs on both pages.",
+  "change_plan": "Rewrite the two <title>s, trim the index description, add the missing tags, and add docs/og.png (1200x630) rendered from the brand colours and wordmark.",
+  "touches": [
+    "docs/index.html",
+    "docs/brand/index.html",
+    "docs/og.png"
+  ],
+  "needs_signoff": false,
+  "est_tokens": 40000,
+  "status": "picked"
+}
