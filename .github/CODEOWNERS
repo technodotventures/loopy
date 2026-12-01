@@ -1,0 +1,19 @@
+# Loopy runs on this repo. These paths decide how the loop is scored and governed,
+# so a code owner must approve every change to them, whoever (or whatever) wrote it.
+# TODO(human): confirm the owners; they should match funding.approvers in loopy.yml.
+
+loopy.yml                @techno-optimus @rohamgoudarz
+/.loopy/                 @techno-optimus @rohamgoudarz
+/.github/                @techno-optimus @rohamgoudarz
+
+# Facts the site is scored against, and the protocol itself.
+/SPEC.md                 @techno-optimus @rohamgoudarz
+/README.md               @techno-optimus @rohamgoudarz
+/schema/                 @techno-optimus @rohamgoudarz
+/tools/                  @techno-optimus @rohamgoudarz
+/tests/                  @techno-optimus @rohamgoudarz
+/brand/                  @techno-optimus @rohamgoudarz
+
+# Website paths that need sign-off.
+/docs/CNAME              @techno-optimus @rohamgoudarz
+/docs/brand/             @techno-optimus @rohamgoudarz

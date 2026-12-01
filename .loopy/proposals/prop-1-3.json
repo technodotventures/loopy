@@ -1,0 +1,17 @@
+{
+  "type": "proposal",
+  "id": "prop-1-3",
+  "cycle": 1,
+  "signals": [
+    "sig-1-3"
+  ],
+  "hypothesis": "Accessibility rises from 90 to about 99 (site_score about +1.8): every copy button has a distinct name, and decorative SVGs are hidden.",
+  "change_plan": "aria-hidden on decorative SVGs, aria-labels on the badge copy buttons naming badge, theme and format, and a nav landmark on the brand page.",
+  "touches": [
+    "docs/index.html",
+    "docs/brand/index.html"
+  ],
+  "needs_signoff": false,
+  "est_tokens": 30000,
+  "status": "picked"
+}

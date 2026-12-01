@@ -1,0 +1,13 @@
+{
+  "type": "signal",
+  "id": "sig-1-2",
+  "source": "audit",
+  "kind": "feedback",
+  "title": "Page title is just 'Loopy'; no share image, card type, Twitter card or canonical URL",
+  "body": "Shared links to loopy.systems render without a preview image. The <title> doesn't say what Loopy is. Neither page sets rel=canonical.",
+  "author": "site_score.py --explain",
+  "created": "2026-12-01T09:00:00+11:00",
+  "votes": 1,
+  "score": 0.75,
+  "cycle": 1
+}
