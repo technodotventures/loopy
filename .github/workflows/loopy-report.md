@@ -8,8 +8,10 @@ permissions:
   contents: read
   issues: read
   pull-requests: read
-engine: claude
-timeout-minutes: 30
+engine:
+  id: claude
+  model: claude-haiku-5-5
+timeout-minutes: 15
 network:
   allowed: [defaults]
 tools:

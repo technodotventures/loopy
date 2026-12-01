@@ -9,10 +9,12 @@ on:
 permissions:
   contents: read
   issues: read
-engine: claude
+engine:
+  id: claude
+  model: claude-sonnet-5-5
 concurrency:
   job-discriminator: ${{ github.event.inputs.proposal }}
-timeout-minutes: 20
+timeout-minutes: 15
 network:
   allowed: [defaults, python]   # package registries only
 tools:
