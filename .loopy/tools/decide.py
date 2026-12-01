@@ -18,7 +18,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from loopylib import ALWAYS_FROZEN, load_manifest, matches_any, parse_tokens  # noqa: E402
 
-VERSION = "loopy-decide/0.1.0"
+VERSION = "loopy-decide/0.1.1"
 EXIT = {"keep": 0, "revert": 1, "needs-human": 2}
 PARETO = "required_pass and pareto_improves"
 
@@ -137,9 +137,16 @@ def decide(manifest, exp, now=None):
     elif not gate("primary", gain > need, f"{pid}: {p['baseline']} -> {p['value']} (gain {gain:+g}, need > {need:g})"):
         return verdict("revert")
 
-    # 6. Human sign-off.
+    # 6. Human sign-off: sign-off paths, or a gain too large to trust without a look.
     signoff = [x for x in paths if matches_any(x, gates.get("human_signoff", []))]
-    if not gate("signoff", not signoff, f"needs a code owner: {signoff}" if signoff else "no sign-off paths"):
+    cap = gates.get("review_above")
+    surprising = cap is not None and gain > cap
+    why = []
+    if signoff:
+        why.append(f"needs a code owner: {signoff}")
+    if surprising:
+        why.append(f"gain {gain:+g} is above review_above {cap:g}; a person checks it is real")
+    if not gate("signoff", not why, "; ".join(why) or "no sign-off paths"):
         return verdict("needs-human")
 
     return verdict("keep")

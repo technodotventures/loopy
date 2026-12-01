@@ -201,6 +201,11 @@
           }
         },
         "min_improvement": { "type": "number", "minimum": 0, "default": 0 },
+        "review_above": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "A primary gain above this, in primary metric units, is too good to take on trust: the verdict is needs-human instead of keep. Off when absent."
+        },
         "human_signoff": { "$ref": "#/$defs/globs" },
         "max_prs_per_cycle": { "type": "integer", "minimum": 1 },
         "auto_merge": { "type": "boolean", "default": false }
