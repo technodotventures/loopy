@@ -69,13 +69,45 @@ evaluators:
   - id: repo-ci
     run: python3 tools/validate.py loopy.yml templates/loopy.yml examples/*.yml && python3 -m unittest discover -s tests
     required: true
-  # No sealed evaluator yet, so this loop is L2, not L4.
-  # TODO(human): a sealed check, e.g. Lighthouse in CI or a monthly human design review.
+  # Guards: no category of the site score may drop, so one can't be traded for another.
+  # Weight has its own guard above. tests/test_site_cheats.py checks these catch known cheats.
+  - id: fidelity
+    run: python3 .loopy/evaluators/site_score.py --category fidelity
+    metric: site_fidelity
+    direction: up
+    tolerance: 0
+  - id: links
+    run: python3 .loopy/evaluators/site_score.py --category links
+    metric: site_links
+    direction: up
+    tolerance: 0
+  - id: a11y
+    run: python3 .loopy/evaluators/site_score.py --category a11y
+    metric: site_a11y
+    direction: up
+    tolerance: 0
+  - id: meta
+    run: python3 .loopy/evaluators/site_score.py --category meta
+    metric: site_meta
+    direction: up
+    tolerance: 0
+  # Independent check: Google Lighthouse (accessibility, best practices, SEO) on both pages.
+  # Only the decide job runs it; prove agents can't, so they can't tune changes against it.
+  # Required: every score stays at 90 or above. Guard: the average may not drop.
+  - id: lighthouse
+    run: python3 .loopy/evaluators/lighthouse.py
+    metric: lighthouse
+    direction: up
+    tolerance: 0
+    required: true
+  # Not sealed in the SPEC sense (it runs on every experiment, not once a cycle on hidden
+  # data), so this loop is still L2. TODO(human): a sealed check, e.g. a monthly design review.
 
 gates:
   primary: site
   keep_if: required_pass and primary_improves
   min_improvement: 0.1
+  review_above: 5                       # a gain of more than 5 points goes to a person first
   human_signoff: ["docs/brand/**"]      # brand assets always need the team (CONTRIBUTING.md)
   max_prs_per_cycle: 2
   auto_merge: false

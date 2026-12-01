@@ -43,7 +43,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      # Add your project's own setup here (setup-node, npm ci, pip install ...) for both checkouts.
+      # Lighthouse (the lighthouse evaluator) needs Node >= 22.19; Chrome is already on the runner.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
 
       - name: Install tool dependencies
         run: pip install pyyaml jsonschema

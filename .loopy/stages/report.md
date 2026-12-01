@@ -10,6 +10,7 @@
    - what was tried and reverted, and why (from the gate trace)
    - what was carried to the next cycle
    - spend against the cycle cap, per pool
-4. Add one to three lessons to `.loopy/lessons.md`: specific, testable, with the cycle number. Prefer lessons from reverted experiments; they are the ones the loop would otherwise repeat.
-5. Regenerate the feed (`schema/feed.schema.json`) with public data only.
-6. Open the PR for a human to merge. If the budget ran out early, say so and stop.
+4. Add one to three lessons to `.loopy/lessons.md`: specific, testable, with the cycle number.
+5. Add every reverted experiment, and every proposal a human closed, to the **Dead ends** list in `.loopy/lessons.md`: one line each with the cycle, what was tried, the gate that stopped it and its detail. No limit on how many: this list is what stops the loop paying for the same idea twice.
+6. Regenerate the feed (`schema/feed.schema.json`) with public data only.
+7. Open the PR for a human to merge. If the budget ran out early, say so and stop.

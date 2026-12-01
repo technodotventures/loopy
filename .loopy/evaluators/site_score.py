@@ -6,6 +6,7 @@ Deterministic, offline, standard library only. Run from the repo root.
   python .loopy/evaluators/site_score.py              # primary: site_score, 0-100, up
   python .loopy/evaluators/site_score.py --weight     # guard: gzipped bytes of docs/index.html, down
   python .loopy/evaluators/site_score.py --structure  # required: page parses and keeps its sections
+  python .loopy/evaluators/site_score.py --category a11y   # guard: one category, 0-100, up
   add --explain to any mode to see every check and why it failed
 
 The score is the mean of five categories, each 0-1:
@@ -19,6 +20,10 @@ The score is the mean of five categories, each 0-1:
   meta        title, description, Open Graph and Twitter cards, canonical URL
   weight      gzipped size, no duplicated embedded assets. (Font families are left
               alone on purpose: the extra two draw partner wordmarks.)
+
+Only text a visitor can see counts: hidden elements, inline styles that hide text and
+classes the page's CSS hides are skipped, so keywords can't be stuffed out of sight.
+tests/test_site_cheats.py holds known cheats and the verdict each must get.
 
 This file is frozen. Agents can read it; only the approvers in loopy.yml can change it.
 """
@@ -69,11 +74,50 @@ class Node:
             yield from c.walk()
 
     def inner_text(self):
+        """Text a visitor can see. Text hidden with `hidden`, <template>, an inline
+        style or a page class that hides it never counts, so it can't pad a score."""
+        if is_invisible(self):
+            return ""
         out = list(self.text)
         for c in self.children:
-            if c.tag not in ("script", "style"):
+            if c.tag not in ("script", "style", "template"):
                 out.append(c.inner_text())
         return " ".join(t for t in out if t)
+
+
+# Classes the page's own CSS hides everywhere (set by parse()). A class that some other
+# rule shows again, such as a mobile-only layout, is not counted as hidden.
+HIDDEN_CLASSES = set()
+_HIDE = re.compile(r"display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0(?![.\d])|opacity\s*:\s*0(?![.\d])"
+                   r"|text-indent\s*:\s*-\d{3,}|clip(-path)?\s*:")
+_INLINE_HIDE = re.compile(_HIDE.pattern + r"|(?<![-\w])(width|height)\s*:\s*[01]px")
+
+
+def hidden_classes(src):
+    css = " ".join(re.findall(r"<style[^>]*>(.*?)</style>", src, re.S | re.I))
+    # Only rules outside @media hide a class everywhere; a rule anywhere can show it again.
+    top = re.sub(r"@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}", " ", css)
+    hide, show = set(), set()
+    for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", top):
+        for one in sel.split(","):
+            m = re.fullmatch(r"\s*\.([\w-]+)\s*", one)
+            if m and _HIDE.search(body):
+                hide.add(m.group(1))
+    for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+        for one in sel.split(","):
+            last = re.search(r"\.([\w-]+)[^\s.>+~]*\s*$", one)
+            if last and re.search(r"display\s*:\s*(?!none)\w", body):
+                show.add(last.group(1))
+    return hide - show
+
+
+def is_invisible(n):
+    a = n.attrs
+    if "hidden" in a or n.tag == "template":
+        return True
+    if _INLINE_HIDE.search(a.get("style") or ""):
+        return True
+    return bool(HIDDEN_CLASSES & set((a.get("class") or "").split()))
 
 
 class Tree(HTMLParser):
@@ -111,6 +155,8 @@ class Tree(HTMLParser):
 
 
 def parse(src):
+    HIDDEN_CLASSES.clear()
+    HIDDEN_CLASSES.update(hidden_classes(src))
     t = Tree()
     t.feed(src)
     t.close()
@@ -413,6 +459,8 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--weight", action="store_true", help="print gzipped bytes of docs/index.html")
     ap.add_argument("--structure", action="store_true", help="required check: page parses and keeps its sections")
+    ap.add_argument("--category", choices=["fidelity", "links", "a11y", "meta", "weight"],
+                    help="guard: print one category's score, 0-100, so no category can be traded away")
     ap.add_argument("--explain", action="store_true", help="list every check to stderr")
     a = ap.parse_args(argv)
 
@@ -435,6 +483,9 @@ def main(argv=None):
                 if r["category"] == cat:
                     mark = "ok " if r["score"] >= 1 else f"{r['score']:.2f}"
                     print(f"  {mark}  {r['check']}" + (f"  -- {r['why']}" if r["score"] < 1 and r["why"] else ""), file=sys.stderr)
+    if a.category:
+        print(json.dumps({"metric": f"site_{a.category}", "value": round(100 * cats[a.category], 2), "pass": True}))
+        return 0
     print(json.dumps({"metric": "site_score", "value": value, "pass": True,
                       "categories": {k: round(100 * v, 1) for k, v in sorted(cats.items())}}))
     return 0

@@ -268,7 +268,7 @@ The decide job runs after every experiment and applies the gates in order; the f
 3. **Required evaluators pass.** Any failing `required: true` evaluator means `revert`.
 4. **No regression.** If any evaluator with a `tolerance` drops by more than it allows, the verdict is `revert`.
 5. **Primary improves.** If the primary metric does not beat the current version, the verdict is `revert`. In pareto mode this gate is replaced by the trade-off rule below.
-6. **Human sign-off.** If the diff touches a `human_signoff` path, the verdict is `needs-human` and the PR waits for a code owner's approval.
+6. **Human sign-off.** If the diff touches a `human_signoff` path, or the primary gain is above `review_above`, the verdict is `needs-human` and the PR waits for a code owner's approval.
 7. Otherwise the verdict is `keep`.
 
 **Trading quality for cost.** Some loops, such as choosing which model runs each agent, are judged on two numbers at once. A cheaper model that is almost as good can be the right pick, and a single primary metric can't say so. Setting `keep_if: required_pass and pareto_improves` turns gate 5 into a trade-off rule against a second, cost evaluator:
@@ -284,6 +284,8 @@ gates:
 ```
 
 The change is kept if it is better on the primary and no worse on cost, cheaper and no worse on the primary, or gives up no more than `max_primary_loss` for a saving of at least `min_cost_saving`. Anything else is `revert`. The cost evaluator is re-run by the decide job like any other; the runner's own token count is never used. Gate 4 still applies first, so a `tolerance` on the primary caps every trade. Cost evaluators SHOULD average over enough runs that noise can't pass as a saving.
+
+**Surprising gains get a second look.** An agent asked to push a number up will sometimes find a way to make it only look higher. A gain far larger than the loop usually makes is the most likely place for that, so `gates.review_above` sends any primary gain above it to a person, even when every other gate passes. Set it a few times larger than a typical keep; leave it out to turn it off.
 
 **LLM judges are evaluators, so humans own them.** When a loop is scored by a model grading outputs against a rubric, the judge's model, version, prompt and rubric MUST sit inside a frozen evaluator. Otherwise agents learn to please the judge, and scores move whenever the judge changes. Upgrading the judge is a manifest change for the approvers, and the sealed set should be scored with both judges for one cycle so the trend line holds.
 

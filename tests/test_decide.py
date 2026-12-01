@@ -106,6 +106,22 @@ class Gates(unittest.TestCase):
     def test_signoff_needs_human(self):
         self.assertEqual(v(exp(paths=["docs/spec/x.md"]))["verdict"], "needs-human")
 
+    def test_surprising_gain_needs_human(self):
+        m = dict(MANIFEST, gates=dict(MANIFEST["gates"], review_above=5))
+        d = v(exp(), m)  # perf 100 -> 110, gain 10 > 5
+        self.assertEqual(d["verdict"], "needs-human")
+        self.assertIn("review_above", d["gate_trace"][-1]["detail"])
+
+    def test_gain_at_or_below_review_above_keeps(self):
+        m = dict(MANIFEST, gates=dict(MANIFEST["gates"], review_above=10))
+        self.assertEqual(v(exp(), m)["verdict"], "keep")
+
+    def test_review_above_never_rescues_a_revert(self):
+        m = dict(MANIFEST, gates=dict(MANIFEST["gates"], review_above=5))
+        e = exp()
+        e["evaluator_results"]["tests"] = {"pass": False}
+        self.assertEqual(v(e, m)["verdict"], "revert")
+
     def test_deterministic(self):
         self.assertEqual(json.dumps(v(exp())), json.dumps(v(exp())))
 

@@ -10,5 +10,5 @@
    - **touches**: every path you expect to edit. If any path is outside `targets.editable`, drop the proposal.
    - **needs_signoff**: true if any path matches `gates.human_signoff`
    - **est_tokens**: your honest estimate
-3. Check `.loopy/lessons.md`. Don't propose something a lesson says failed, unless you say what is different this time.
+3. Check `.loopy/lessons.md`, and its **Dead ends** list above all. Don't propose anything a dead end already covers. If you think it is worth another try, say in the hypothesis which dead end it is and what is different this time; without that, drop it.
 4. Pick up to `gates.max_prs_per_cycle` proposals whose estimates fit the cycle budget, best expected gain per token first. Mark them `picked`. Leave the rest `open`.
