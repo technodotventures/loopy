@@ -14,12 +14,12 @@ funding:
   approvers: ["@techno-optimus", "@rohamgoudarz"]   # TODO(human): confirm, or swap for a team
   pools:
     - id: core
-      cap: { usd_per_month: 100 }       # TODO(human): confirm
+      cap: { usd_per_month: 40 }        # TODO(human): confirm
 
 budget:
-  per_experiment: { tokens: 300k, minutes: 20 }
-  per_cycle:      { tokens: 5M, usd: 25 }
-  per_day:        { usd: 10 }
+  per_experiment: { tokens: 200k, minutes: 15 }
+  per_cycle:      { tokens: 2M, usd: 10 }
+  per_day:        { usd: 5 }
   per_user:       { requests_per_day: 3 }
   on_exhausted: report
 
@@ -77,12 +77,12 @@ gates:
   keep_if: required_pass and primary_improves
   min_improvement: 0.1
   human_signoff: ["docs/brand/**"]      # brand assets always need the team (CONTRIBUTING.md)
-  max_prs_per_cycle: 3
+  max_prs_per_cycle: 2
   auto_merge: false
 
 runner:
   adapter: gh-aw
-  engine: claude
+  engine: claude                        # Haiku for listen and report, Sonnet for propose and prove (set in each workflow)
 
 sinks:
   - adapter: files

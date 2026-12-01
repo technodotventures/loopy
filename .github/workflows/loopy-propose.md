@@ -6,8 +6,10 @@ permissions:
   contents: read
   issues: read
   pull-requests: read
-engine: claude
-timeout-minutes: 20
+engine:
+  id: claude
+  model: claude-sonnet-5-5
+timeout-minutes: 15
 network:
   allowed: [defaults]
 tools:

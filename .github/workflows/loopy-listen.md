@@ -2,14 +2,14 @@
 # Loopy stage 1: Listen + triage.
 on:
   schedule:
-    - cron: "17 21 * * *"        # daily; the stage exits early unless a new cycle or new signals are due
-  issues:
-    types: [opened, labeled]     # always-on intake for issues labelled loopy:request
+    - cron: "17 21 * * 0"        # weekly, Monday 08:17 Sydney, at the start of each cycle. New issues wait for the next run
   workflow_dispatch:
 permissions:
   contents: read
   issues: read
-engine: claude
+engine:
+  id: claude
+  model: claude-haiku-5-5
 timeout-minutes: 15
 network:
   allowed: [defaults]
