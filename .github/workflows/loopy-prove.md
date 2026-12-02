@@ -19,7 +19,7 @@ network:
   allowed: [defaults, python]   # package registries only
 tools:
   edit:
-  bash: ["python3 .loopy/evaluators/site_score.py", "python3 tools/validate.py", "python3 -m unittest"]
+  bash: ["python3 .loopy/evaluators/site_score.py:*", "python3 tools/validate.py:*", "python3 -m unittest:*"]
 imports:
   - shared/loopy-rules.md
 safe-outputs:

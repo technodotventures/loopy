@@ -16,7 +16,7 @@ network:
   allowed: [defaults]
 tools:
   edit:
-  bash: ["python3 .loopy/evaluators/site_score.py"]   # no sealed evaluators yet
+  bash: ["python3 .loopy/evaluators/site_score.py:*"]   # no sealed evaluators yet
   github:
     toolsets: [issues, pull_requests]
 imports:

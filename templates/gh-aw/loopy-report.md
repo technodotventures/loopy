@@ -14,7 +14,7 @@ network:
   allowed: [defaults]
 tools:
   edit:
-  bash: ["python -m", "node .loopy/evaluators/"]   # sealed evaluator commands
+  bash: ["python -m:*", "node .loopy/evaluators/:*"]   # sealed evaluator commands
   github:
     toolsets: [issues, pull_requests]
 imports:

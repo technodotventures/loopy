@@ -16,7 +16,7 @@ network:
   allowed: [defaults, python, node]   # package registries only
 tools:
   edit:
-  bash: ["npm test", "npm run", "python -m", "node .loopy/evaluators/"]   # match your evaluator commands
+  bash: ["npm test:*", "npm run:*", "python -m:*", "node .loopy/evaluators/:*"]   # match your evaluator commands
 imports:
   - .loopy/shared/rules.md
 safe-outputs:
