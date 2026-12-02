@@ -16,7 +16,9 @@ network:
   allowed: [defaults, python, node]   # package registries only
 tools:
   edit:
-  bash: ["npm test:*", "npm run:*", "python -m:*", "node .loopy/evaluators/:*"]   # match your evaluator commands
+  # Your evaluator and test commands, plus read-only helpers. Add an interpreter (python3:*, node:*)
+  # if changes need scripting; Decide re-scores in its own job, so this list is not the safety net.
+  bash: ["npm test:*", "npm run:*", "python -m:*", "node .loopy/evaluators/:*", "grep:*", "sed -n:*", "cat:*", "git diff:*", "git status:*", "git log:*"]
 imports:
   - .loopy/shared/rules.md
 safe-outputs:
