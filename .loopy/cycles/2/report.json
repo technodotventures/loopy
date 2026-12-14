@@ -1,0 +1,29 @@
+{
+  "type": "cycle_report",
+  "cycle": 2,
+  "window": {
+    "start": "2026-12-07T00:00:00+11:00",
+    "end": "2026-12-14T00:00:00+11:00"
+  },
+  "budget_used": {
+    "tokens": 0,
+    "usd": 0,
+    "cap_usd": 10,
+    "by_pool": {
+      "core": 0
+    }
+  },
+  "shipped": [],
+  "rejected": [],
+  "carried": [],
+  "primary": {
+    "start": 95.62,
+    "end": 95.62
+  },
+  "overfit_flag": false,
+  "lessons": [
+    "(cycle 2) No listen, propose or prove output exists for this window: no new signals, proposals, experiment PRs or ledger lines since 2026-12-02. Check the scheduled workflows before assuming the loop is running.",
+    "(cycle 2) The local ledger records only cycle 1. Merged experiments from 2026-12-01 to 2026-12-02 (PRs #6, #7, #8, #19) are not in it, so the cycle 1 report's shipped list is incomplete. Every experiment must write its ledger line before the report runs.",
+    "(cycle 2) Measured on main at report time, site_score is 95.62 (categories: a11y 100, fidelity 100, links 100, meta 100, weight 78.1). The last ledger value was 75.03. Re-measure the primary at the start of each report, not only copy the last ledger value."
+  ]
+}
