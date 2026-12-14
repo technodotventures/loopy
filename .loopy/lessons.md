@@ -3,6 +3,9 @@
 What this loop has learned, newest first. Every stage reads this file before it starts.
 Only the report stage adds to it, one short line per lesson, with the cycle it came from.
 
+- (cycle 2) No listen, propose or prove activity ran between 2 and 14 Dec. Check that the scheduled workflows are enabled before the report is written.
+- (cycle 2) Merged experiments must write their ledger line. PRs #6 to #9 and #19 (1 to 2 Dec) are missing from the ledger, so cycle 1's report shows nothing shipped.
+- (cycle 2) Re-measure the primary on main at report time. It reads 95.62 now; the ledger's last value was 75.03.
 - (cycle 1) Any change to docs/brand/ is needs-human. Keep brand-page fixes in their own proposal so index-only wins can be kept without waiting.
 - (cycle 1) De-duplicating the base64 masks removes 46.6 KB raw but only 1.1 KB gzipped (54,648 to 53,537). Expect the gain in the no-duplicates check, not the weight guard.
 - (cycle 1) Name-matching projects was too loose ('Loopy' appears in the lede). The projects check now looks for a link to each README URL.
