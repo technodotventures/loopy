@@ -181,6 +181,25 @@ def matches_any(path: str, patterns) -> bool:
     return any(glob_to_regex(pattern).fullmatch(path) for pattern in patterns)
 
 
+def blocked_paths(paths: list[str], targets: dict) -> str:
+    """Reject non-canonical names, protected paths and edits outside the allowlist."""
+    if not paths:
+        return "empty diff"
+    frozen = (*ALWAYS_FROZEN, *targets.get("frozen", []))
+    for path in paths:
+        if (
+            "\\" in path
+            or any(part in {"", ".", ".."} for part in path.split("/"))
+            or any(ord(c) < 32 for c in path)
+        ):
+            return f"invalid path: {path!r}"
+        if matches_any(path, frozen) or f"{path}/**" in frozen:
+            return f"frozen: {path!r}"
+        if not matches_any(path, targets["editable"]):
+            return f"not editable: {path!r}"
+    return ""
+
+
 def last_json_line(text):
     for line in reversed(text.strip().splitlines()):
         line = line.strip()
