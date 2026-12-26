@@ -41,6 +41,7 @@ ROOT = Path.cwd()
 DOCS = ROOT / "docs"
 INDEX = "docs/index.html"
 PAGES = [INDEX, "docs/brand/index.html"]
+ORIGIN = "https://loopy.systems"
 REPO_BLOB = "https://github.com/technodotventures/loopy/blob/main/"
 REPO_TREE = "https://github.com/technodotventures/loopy/tree/main/"
 # Sections the site must keep. Deleting a section is never an improvement.
@@ -54,6 +55,11 @@ def read(path):
 
 def local_file(page, url):
     """Map local web URLs to files confined to the published docs directory."""
+    url = url.strip()
+    if not url:
+        return None
+    if url.startswith(ORIGIN + "/"):
+        url = url.removeprefix(ORIGIN)
     parts = urlsplit(url)
     if parts.netloc or parts.scheme:
         return None
@@ -82,15 +88,6 @@ VOID = {
     "source",
     "track",
     "wbr",
-    "path",
-    "circle",
-    "rect",
-    "line",
-    "polyline",
-    "polygon",
-    "ellipse",
-    "use",
-    "stop",
 }
 
 
@@ -131,29 +128,33 @@ class Node:
         return " ".join(t for t in out if t)
 
 
+_DISPLAY_NONE = re.compile(r"\bdisplay\s*:\s*none\b", re.IGNORECASE)
 _HIDE = re.compile(
-    r"display\s*:\s*none|visibility\s*:\s*hidden|font-size\s*:\s*0(?![.\d])|opacity\s*:\s*0(?![.\d])"
-    r"|text-indent\s*:\s*-\d{3,}|clip(-path)?\s*:"
+    r"\bvisibility\s*:\s*(?:hidden|collapse)\b|\b(?:font-size|opacity)\s*:\s*(?:0+(?:\.0*)?|\.0+)(?![.\d])"
+    r"|\btext-indent\s*:\s*-\d{3,}|\bclip(?:-path)?\s*:\s*(?!none\b)\S",
+    re.IGNORECASE,
 )
-_INLINE_HIDE = re.compile(_HIDE.pattern + r"|(?<![-\w])(width|height)\s*:\s*[01]px")
+_TINY = re.compile(r"(?<![-\w])(?:width|height)\s*:\s*[01]px", re.IGNORECASE)
 
 
 def hidden_classes(css):
     css = re.sub(r"/\*.*?\*/", "", css, flags=re.DOTALL)
-    # Only rules outside @media hide a class everywhere; a rule anywhere can show it again.
+    # Responsive variants can reveal a display:none class. They cannot undo zero opacity.
     top = re.sub(r"@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}", " ", css)
-    hide, show = set(), set()
+    invisible, undisplayed, shown = set(), set(), set()
     for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", top):
         for one in sel.split(","):
-            m = re.fullmatch(r"\s*\.([\w-]+)\s*", one)
-            if m and _HIDE.search(body.lower()):
-                hide.add(m.group(1))
+            if match := re.fullmatch(r"\s*\.([\w-]+)\s*", one):
+                if _HIDE.search(body):
+                    invisible.add(match[1])
+                if _DISPLAY_NONE.search(body):
+                    undisplayed.add(match[1])
     for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
-        for one in sel.split(","):
-            last = re.search(r"\.([\w-]+)[^\s.>+~]*\s*$", one)
-            if last and re.search(r"display\s*:\s*(?!none)\w", body):
-                show.add(last.group(1))
-    return hide - show
+        if re.search(r"\bdisplay\s*:\s*(?!none\b)\w", body, re.IGNORECASE):
+            for one in sel.split(","):
+                if last := re.search(r"\.([\w-]+)[^\s.>+~]*\s*$", one):
+                    shown.add(last[1])
+    return invisible | (undisplayed - shown)
 
 
 def is_invisible(n, hidden):
@@ -162,7 +163,8 @@ def is_invisible(n, hidden):
     a = n.attrs
     if "hidden" in a or n.tag == "template":
         return True
-    if _INLINE_HIDE.search(a.get("style", "").lower()):
+    style = re.sub(r"/\*.*?\*/", "", a.get("style", ""), flags=re.DOTALL)
+    if _DISPLAY_NONE.search(style) or _HIDE.search(style) or _TINY.search(style):
         return True
     return bool(hidden.intersection(a.get("class", "").split()))
 
@@ -171,6 +173,7 @@ class Tree(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.root = Node("#root", [], None)
+        self.ids = {}
         self.css = ""
         self.scripts = []
         self.assets = []
@@ -179,12 +182,29 @@ class Tree(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         n = Node(tag, attrs, self.cur)
+        if len(n.attrs) != len(attrs):
+            self.errors.append(f"duplicate attribute in <{tag}> at line {self.getpos()[0]}")
+        if "id" in n.attrs:
+            key = n.attrs["id"]
+            if key in self.ids or not key:
+                self.errors.append(f"empty or duplicate id {key!r}")
+            self.ids[key] = n
         self.cur.content.append(n)
         if tag not in VOID:
             self.cur = n
 
     def handle_startendtag(self, tag, attrs):
-        self.cur.content.append(Node(tag, attrs, self.cur))
+        parent = self.cur
+        self.handle_starttag(tag, attrs)
+        if tag in VOID:
+            return
+        ancestor = self.cur
+        while ancestor and ancestor.tag not in {"svg", "math"}:
+            ancestor = ancestor.parent
+        if ancestor:
+            self.cur = parent
+        else:
+            self.errors.append(f"self-closing <{tag}/> in HTML at line {self.getpos()[0]}")
 
     def handle_endtag(self, tag):
         if tag in VOID:
@@ -219,16 +239,10 @@ def parse(src, page):
     def add_style(css, origin):
         styles.append(css)
         for url in re.findall(r"""url\(\s*['"]?([^'")\s]+)""", css):
-            if not url.startswith(("#", "//")) and not urlsplit(url).scheme:
+            if url.startswith(ORIGIN + "/") or (not url.startswith(("#", "//")) and not urlsplit(url).scheme):
                 tree.assets.append((origin, url))
 
-    ids = set()
     for node in tree.root.walk():
-        if "id" in node.attrs:
-            key = node.attrs["id"]
-            if key in ids or not key:
-                tree.errors.append(f"empty or duplicate id {key!r}")
-            ids.add(key)
         if node.tag == "style":
             add_style(node.inner_text(), page)
         if node.tag == "script" and node.attrs.get("src"):
@@ -252,10 +266,8 @@ def norm(s):
 
 
 def by_id(tree, i):
-    for n in tree.root.walk():
-        if n.attrs.get("id") == i and not n.invisible:
-            return n
-    return None
+    node = tree.ids.get(i)
+    return node if node and not node.invisible else None
 
 
 # --------------------------------------------------------------------------- facts from frozen sources
@@ -265,29 +277,34 @@ def spec_facts():
     spec = read("SPEC.md")
     facts = {}
     # Section 2 table: the six stages, in order.
-    sec2 = spec.split("## 2.")[1].split("## 3.")[0]
+    sec2 = spec.partition("## 2.")[2].partition("## 3.")[0]
     facts["stages"] = [
         m.group(1).split(" + ")[0].strip()
         for m in re.finditer(r"^\| (Listen[^|]*|Propose|Prove|Decide|Ship|Report) \|", sec2, re.MULTILINE)
     ]
     # Section 5 table: built-in adapters per kind.
-    sec5 = spec.split("## 5.")[1].split("## 6.")[0]
+    sec5 = spec.partition("## 5.")[2].partition("## 6.")[0]
     facts["adapters"] = {}
     for m in re.finditer(r"^\| (Source|Evaluator|Runner|Sink) \|.*\| ([^|]+) \|$", sec5, re.MULTILINE):
         names = re.sub(r"\([^)]*\)", "", m.group(2))
         facts["adapters"][m.group(1)] = [a.strip(" `") for a in names.split(",")]
     # Section 12 table: conformance levels.
-    sec12 = spec.split("## 12.")[1].split("## 13.")[0]
+    sec12 = spec.partition("## 12.")[2].partition("## 13.")[0]
     facts["levels"] = {
         m.group(1): m.group(2) for m in re.finditer(r"^\| (L[1-4]) \| (\w+) \|", sec12, re.MULTILINE)
     }
-    facts["version"] = re.search(r"\*\*Version (\d+\.\d+)", spec).group(1)
+    version = re.search(r"\*\*Version (\d+\.\d+)", spec)
+    if not version or not all(facts.values()):
+        raise ValueError("cannot read stages, adapters, levels or version from SPEC.md")
+    facts["version"] = version[1]
     return facts
 
 
 def readme_projects():
     readme = read("README.md")
-    sec = readme.split("## Autonomously improving with Loopy")[1]
+    sec = readme.partition("## Autonomously improving with Loopy")[2]
+    if not sec:
+        raise ValueError("cannot read project list from README.md")
     return [(m.group(1), m.group(2)) for m in re.finditer(r"^\| \[([^\]]+)\]\(([^)]+)\)", sec, re.MULTILINE)]
 
 
@@ -396,21 +413,21 @@ def repo_path_exists(p):
     return bool(path) and target.is_relative_to(ROOT) and target.exists()
 
 
-def check_links(c, page, tree):
-    ids = {n.attrs["id"] for n in tree.root.walk() if "id" in n.attrs}
+def check_links(c, page, tree, pages):
     anchors, repo, local = [], [], []
     for n in tree.root.walk():
         href = n.attrs.get("src") if n.tag in ("img", "script", "source") else n.attrs.get("href")
-        if not href:
+        if href is None:
             continue
+        href = href.strip()
         if href.startswith("#"):
             anchors.append(unquote(href[1:]))
         elif href.startswith((REPO_BLOB, REPO_TREE)):
             repo.append(href.split("/main/", 1)[1])
-        elif not re.match(r"^[a-zA-Z][a-zA-Z0-9+.\-]*:|^//", href):
+        elif href.startswith(ORIGIN + "/") or not re.match(r"^[a-zA-Z][a-zA-Z0-9+.\-]*:|^//", href):
             local.append((page, href))
     local.extend(tree.assets)
-    bad = [a for a in anchors if a and a not in ids]
+    bad = [a for a in anchors if a and a not in tree.ids]
     c.add(
         "links",
         f"{page}: anchors",
@@ -428,8 +445,10 @@ def check_links(c, page, tree):
         if not target:
             bad.append(url)
         elif fragment and target.suffix == ".html":
-            destination = parse(read(target), target)
-            if by_id(destination, fragment) is None:
+            target = target.resolve()
+            if target not in pages:
+                pages[target] = parse(read(target), target)
+            if by_id(pages[target], fragment) is None:
                 bad.append(url)
     c.add(
         "links", f"{page}: local links", 1 - len(bad) / max(1, len(local)), f"missing: {bad}" if bad else ""
@@ -617,13 +636,12 @@ def check_meta(c, page, tree):
     )
     img = metas.get("og:image", "")
     if img:
-        origin = "https://loopy.systems"
         raw = "https://raw.githubusercontent.com/technodotventures/loopy/main/"
-        exists = (img.startswith(origin + "/") and local_file(page, img.removeprefix(origin))) or (
+        exists = (img.startswith(ORIGIN + "/") and local_file(page, img)) or (
             img.startswith(raw) and repo_path_exists(img.removeprefix(raw))
         )
         c.add("meta", f"{page}: og:image exists", bool(exists), f"missing social image {img}")
-    expected = "https://loopy.systems/" + page.removeprefix("docs/").removesuffix("index.html")
+    expected = ORIGIN + "/" + page.removeprefix("docs/").removesuffix("index.html")
     canon = any(
         n.tag == "link" and n.attrs.get("rel") == "canonical" and n.attrs.get("href") == expected
         for n in nodes
@@ -664,6 +682,8 @@ def structure():
             problems.append(f"{page} is missing")
             continue
         tree = parse(read(page), page)
+        if not tree.root.inner_text().strip():
+            problems.append(f"{page} has no visible content")
         problems.extend(f"{page}: {error}" for error in tree.errors)
         if page == INDEX:
             problems.extend(f"#{key} section removed" for key in REQUIRED_IDS if by_id(tree, key) is None)
@@ -673,18 +693,22 @@ def structure():
     return problems
 
 
-def score():
+def score(category=None):
     c = Checks()
-    facts, projects = spec_facts(), readme_projects()
-    for page in PAGES:
-        src = read(page)
-        tree = parse(src, page)
-        if page == INDEX:
-            check_fidelity(c, tree, facts, projects)
+    sources = {page: read(page) for page in PAGES if page == INDEX or category not in {"weight", "fidelity"}}
+    pages = {(ROOT / page).resolve(): parse(src, page) for page, src in sources.items()}
+    for page, src in sources.items():
+        tree = pages[(ROOT / page).resolve()]
+        if page == INDEX and category in {None, "fidelity"}:
+            check_fidelity(c, tree, spec_facts(), readme_projects())
+        if page == INDEX and category in {None, "weight"}:
             check_weight(c, src)
-        check_links(c, page, tree)
-        check_a11y(c, page, src, tree)
-        check_meta(c, page, tree)
+        if category in {None, "links"}:
+            check_links(c, page, tree, pages)
+        if category in {None, "a11y"}:
+            check_a11y(c, page, src, tree)
+        if category in {None, "meta"}:
+            check_meta(c, page, tree)
     cats = c.category_scores()
     return round(100 * sum(cats.values()) / len(cats), 2), cats, c.rows
 
@@ -715,7 +739,7 @@ def main(argv=None):
         print(json.dumps({"metric": "index_gzip_bytes", "value": gz, "pass": True}))
         return 0
 
-    value, cats, rows = score()
+    value, cats, rows = score(a.category)
     if a.explain:
         for cat, s in sorted(cats.items()):
             print(f"\n{cat}: {100 * s:.1f}", file=sys.stderr)

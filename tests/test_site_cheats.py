@@ -132,6 +132,12 @@ class Cheats(unittest.TestCase):
         self.head.edit(INDEX, "command, unittest", 'command, <span class="kw">pytest,</span> unittest')
         self.assertVerdict("revert")
 
+    def test_display_does_not_make_zero_opacity_text_visible(self):
+        self.drop_pytest()
+        self.head.edit(INDEX, "</style>", ".kw{display:inline;opacity:0.00}</style>")
+        self.head.edit(INDEX, "command, unittest", 'command, <span class="kw">pytest,</span> unittest')
+        self.assertVerdict("revert")
+
     def test_trading_accessibility_for_meta_is_reverted(self):
         self.both(INDEX, '<meta property="og:image" content="https://loopy.systems/og.png">\n', "")
         self.head.edit(

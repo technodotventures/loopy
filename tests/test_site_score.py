@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from site_fixture import INDEX, SCORER, Site
+from site_fixture import BRAND, INDEX, SCORER, Site
 
 
 class SiteScore(unittest.TestCase):
@@ -66,6 +66,52 @@ class SiteScore(unittest.TestCase):
         result, code = self.score("--structure")
         self.assertGreaterEqual(result["value"], 2)
         self.assertEqual(code, 1)
+
+    def test_empty_or_malformed_brand_page_fails_structure(self):
+        for content in (
+            "",
+            "<template>hidden</template>",
+            "<div/>Text",
+            '<p id="x" id="y">Text</p>',
+            "<svg><path></svg>Text",
+        ):
+            with self.subTest(content=content):
+                (self.root / BRAND).write_text(content)
+                result, code = self.score("--structure")
+                self.assertEqual(code, 1)
+                self.assertFalse(result["pass"])
+
+    def test_category_commands_agree_with_the_primary_score(self):
+        self.edit("pytest, ", "")
+        full, _ = self.score()
+        for category, value in full["categories"].items():
+            with self.subTest(category=category):
+                single, _ = self.score("--category", category)
+                self.assertAlmostEqual(single["value"], value, delta=0.055)
+
+    def test_malformed_reference_data_fails_cleanly(self):
+        for name in ("SPEC.md", "README.md"):
+            with self.subTest(name=name):
+                path = self.root / name
+                original = path.read_bytes()
+                path.write_text("No facts")
+                result, code = self.score()
+                self.assertFalse(result["pass"])
+                self.assertEqual(code, 1)
+                path.write_bytes(original)
+
+    def test_empty_assets_and_absolute_site_links_are_checked(self):
+        self.edit(
+            "</main>", '<img src="" alt=""><a href="https://loopy.systems/brand/#missing">Link</a></main>'
+        )
+        missing, _ = self.score("--category", "links")
+        self.edit('src=""', 'src="favicon.svg"')
+        partial, _ = self.score("--category", "links")
+        self.edit("/brand/#missing", "/brand/#replay")
+        fixed, _ = self.score("--category", "links")
+        self.assertLess(missing["value"], partial["value"])
+        self.assertLess(partial["value"], fixed["value"])
+        self.assertEqual(fixed["value"], 100)
 
     def test_css_contrast_is_checked_in_both_themes(self):
         style = self.root / "docs/common.css"
