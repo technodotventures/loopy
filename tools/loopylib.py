@@ -214,7 +214,7 @@ def changed_paths(base: str, head: str, checkout: Path) -> list[str]:
 def budget_errors(cap: dict, use: dict) -> list[str]:
     over = []
     for unit, maximum in cap.items():
-        value = use.get(unit)
+        value = use.get(unit, -1)
         limit = parse_tokens(maximum) if unit == "tokens" else maximum
         if not finite(value) or value < 0 or (unit == "tokens" and type(value) is not int):
             over.append(f"missing or invalid {unit}")

@@ -124,7 +124,9 @@ def score(manifest, experiment, base, head, timeout):
 def evaluate(args):
     manifest = load_manifest(args.manifest)
     base_sha, head_sha = commit(args.base), commit(args.head)
-    usage = parse_json(args.usage.read_text(encoding="utf-8")) if args.usage else {"tokens": 0, "minutes": 0}
+    usage: dict = (
+        parse_json(args.usage.read_text(encoding="utf-8")) if args.usage else {"tokens": 0, "minutes": 0}
+    )
     exp = {
         "type": "experiment",
         "id": args.id,
