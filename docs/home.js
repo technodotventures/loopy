@@ -60,6 +60,13 @@ function random() {
 }
 
 const chart = element("livesvg");
+const live = chart.closest(".live");
+const runCount = element("s-runs");
+const keptCount = element("s-kept");
+const bestScore = element("s-best");
+const spent = element("s-spend");
+const bar = element("s-bar");
+const cycleLabel = element("cyclabel");
 const visibleCount = 64;
 const runsPerCycle = 24;
 const budget = 150;
@@ -132,14 +139,14 @@ function draw() {
       : shape("path", { d: `M${cx-4} ${cy-4}l8 8m0 -8l-8 8`, stroke: "var(--quiet)", "stroke-width": 1.8, "stroke-linecap": "round" }));
   }
   chart.replaceChildren(plot);
-  element("s-runs").textContent = String(runs);
-  element("s-kept").textContent = String(kept);
-  element("s-best").textContent = best.toFixed(2);
-  element("s-spend").textContent = `$${Math.round(spend)}`;
-  element("s-bar").style.width = `${100 * spend / budget}%`;
+  runCount.textContent = String(runs);
+  keptCount.textContent = String(kept);
+  bestScore.textContent = best.toFixed(2);
+  spent.textContent = `$${Math.round(spend)}`;
+  bar.style.width = `${100 * spend / budget}%`;
   const cycle = 1 + Math.floor((runs - 1) / runsPerCycle);
   const day = 1 + Math.floor(((runs - 1) % runsPerCycle) * 7 / runsPerCycle);
-  element("cyclabel").textContent = `cycle ${cycle} · day ${day} of 7`;
+  cycleLabel.textContent = `cycle ${cycle} · day ${day} of 7`;
 }
 
 for (let i = 0; i < 40; i++) experiment();
@@ -147,12 +154,14 @@ draw();
 const toggle = element("toggle-cycle");
 let manuallyPaused = false;
 let paused = reducedMotion.matches;
+let onScreen = false;
 let timer = 0;
 function syncPlayback() {
   clearInterval(timer);
   toggle.textContent = paused ? "Play" : "Pause";
-  chart.closest(".live")?.classList.toggle("paused", paused);
-  if (!paused && !document.hidden) {
+  const playing = onScreen && !paused && !document.hidden;
+  live?.classList.toggle("paused", !playing);
+  if (playing) {
     timer = window.setInterval(() => {
       experiment();
       draw();
@@ -169,4 +178,8 @@ reducedMotion.addEventListener("change", () => {
   syncPlayback();
 });
 document.addEventListener("visibilitychange", syncPlayback);
+new IntersectionObserver(entries => {
+  onScreen = entries[entries.length - 1].isIntersecting;
+  syncPlayback();
+}).observe(chart);
 syncPlayback();
