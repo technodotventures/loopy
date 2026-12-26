@@ -177,6 +177,18 @@ def decide(manifest, exp, now=None):
     return verdict("keep")
 
 
+def verify_usage(actual: dict, trusted: dict) -> None:
+    units = ["tokens", "minutes"]
+    if "usd" in trusted:
+        units.append("usd")
+    for key in units:
+        minimum = trusted.get(key)
+        if not valid_counter(key, minimum):
+            raise ValueError(f"invalid runner {key}")
+        if not valid_counter(key, actual.get(key)) or actual[key] < minimum:
+            raise ValueError(f"experiment understates runner {key}")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--manifest", required=True)
@@ -200,13 +212,7 @@ def main(argv=None):
                 raise ValueError("experiment does not match the requested commits")
             exp["paths"] = changed_paths(base, head, Path.cwd(), a.manifest)
         if a.runner_usage is not None:
-            trusted = parse_json(a.runner_usage)
-            for key in ("tokens", "minutes"):
-                value = trusted.get(key)
-                if not valid_counter(key, value):
-                    raise ValueError(f"invalid runner {key}")
-                if exp["usage"][key] < value:
-                    raise ValueError(f"experiment understates runner {key}")
+            verify_usage(exp["usage"], parse_json(a.runner_usage))
         decision = decide(manifest, exp)
         validate(decision, "records/decision")
         if a.out:

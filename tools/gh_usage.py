@@ -16,14 +16,20 @@ from loopylib import parse_json
 PROVE = ".github/workflows/loopy-prove.lock.yml"
 
 
+def run_number(value: object) -> int:
+    if not re.fullmatch(r"[1-9][0-9]*", str(value)):
+        raise ValueError("expected a positive GitHub run ID or attempt")
+    return int(str(value))
+
+
 def execution(body: str, repository: str) -> tuple[int, int]:
     markers = re.findall(r"<!-- gh-aw-execution: (.+?) -->", body)
     if len(markers) != 1:
         raise ValueError("expected one gh-aw execution marker in the experiment PR")
     marker = parse_json(markers[0])
-    if marker["repository"] != repository or marker["aw_workflow_id"] != "loopy-prove":
+    if marker.get("repository") != repository or marker.get("aw_workflow_id") != "loopy-prove":
         raise ValueError("unexpected Prove repository or workflow")
-    return int(marker["run_id"]), int(marker["run_attempt"])
+    return run_number(marker.get("run_id")), run_number(marker.get("run_attempt"))
 
 
 def proposal_id(title: str) -> str:
@@ -40,13 +46,13 @@ def usage(run: dict, info: dict, counters: dict) -> dict:
         or run["conclusion"] != "success"
         or run["head_sha"] != info["sha"]
         or info["dry_run"] is not False
-        or run["id"] != int(info["run_id"])
-        or run["run_attempt"] != int(info["run_attempt"])
+        or run["id"] != run_number(info.get("run_id"))
+        or run["run_attempt"] != run_number(info.get("run_attempt"))
         or run["repository"]["full_name"] != info["repository"]
     ):
         raise ValueError("usage does not match the Prove run")
     fields = ("input_tokens", "output_tokens", "cache_read_tokens", "cache_write_tokens")
-    if any(type(counters[key]) is not int or counters[key] < 0 for key in fields):
+    if any(type(counters.get(key)) is not int or counters[key] < 0 for key in fields):
         raise ValueError("invalid token counter")
     total = sum(counters[key] for key in fields)
     elapsed = datetime.fromisoformat(run["updated_at"]) - datetime.fromisoformat(run["run_started_at"])
@@ -73,8 +79,14 @@ def main():
     deadline = time.monotonic() + 540
     while time.monotonic() < deadline:
         run = api(f"repos/{repository}/actions/runs/{run_id}")
-        if run["run_attempt"] != attempt or run["path"] != PROVE or run["head_branch"] != pull["base"]["ref"]:
-            raise ValueError("wrong Prove attempt, workflow or branch")
+        if (
+            run["id"] != run_id
+            or run["run_attempt"] != attempt
+            or run["path"] != PROVE
+            or run["head_branch"] != pull["base"]["ref"]
+            or run["repository"]["full_name"] != repository
+        ):
+            raise ValueError("wrong Prove run, attempt, repository, workflow or branch")
         if run["status"] == "completed":
             break
         time.sleep(10)

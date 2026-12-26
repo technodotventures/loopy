@@ -55,6 +55,10 @@ class Workflows(unittest.TestCase):
             with self.assertRaises(ValueError):
                 execution(bad, "a/b")
 
+        for value in ("true", "null", "1.9", "0", "-1", '" 5"'):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                execution(marker.replace('"5"', value), "a/b")
+
         run = {
             "id": 5,
             "run_attempt": 1,
@@ -72,5 +76,6 @@ class Workflows(unittest.TestCase):
         for invalid in (dict(info, run_id=6), dict(info, sha="def"), dict(info, dry_run=True)):
             with self.assertRaises(ValueError):
                 usage(run, invalid, counts)
-        with self.assertRaises(ValueError):
-            usage(run, info, dict(counts, input_tokens=-1))
+        for bad_counts in ({}, dict(counts, input_tokens=-1), dict(counts, output_tokens=True)):
+            with self.assertRaises(ValueError):
+                usage(run, info, bad_counts)

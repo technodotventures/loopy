@@ -8,7 +8,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
-from decide import decide
+from decide import decide, verify_usage
 from loopylib import glob_to_regex, parse_tokens
 
 MANIFEST = {
@@ -138,6 +138,17 @@ class Gates(unittest.TestCase):
         ]:
             self.assertEqual(v(exp(usage=usage))["verdict"], "revert")
         self.assertEqual(v(exp(status="error"))["verdict"], "revert")
+
+    def test_trusted_dollar_spend_cannot_be_omitted_or_understated(self):
+        counts = {"tokens": 5, "minutes": 1}
+        trusted = dict(counts, usd=1.5)
+        verify_usage(dict(counts, usd=1.5), trusted)
+        verify_usage(dict(counts, usd=2), trusted)
+        for invalid in (counts, dict(counts, usd=1.49), dict(counts, usd=True)):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "understates runner usd"):
+                verify_usage(invalid, trusted)
+        with self.assertRaisesRegex(ValueError, "invalid runner usd"):
+            verify_usage(trusted, dict(counts, usd=-1))
 
     def test_noncanonical_or_protected_paths_revert(self):
         m = dict(MANIFEST, targets={"editable": ["**"]})
