@@ -36,6 +36,13 @@ When a human requests a cycle, follow [Listen](stages/listen.md), [Propose](stag
   set -eu
   scratch=$(mktemp -d)
   echo "Records directory $scratch"
+  cleanup() {
+    if [ -L "$scratch/head/node_modules" ]; then unlink "$scratch/head/node_modules"; fi
+    for dir in "$scratch/head" "$scratch/base"; do
+      if [ -f "$dir/.git" ]; then git worktree remove "$dir"; fi
+    done
+  }
+  trap cleanup EXIT
   git worktree add --detach "$scratch/base" main
   git worktree add --detach "$scratch/head" "$branch"
   (cd "$scratch/base" && bun install --frozen-lockfile)
@@ -48,8 +55,6 @@ When a human requests a cycle, follow [Listen](stages/listen.md), [Propose](stag
     --experiment "$scratch/experiment.json" --commits \
     "$(git -C "$scratch/base" rev-parse HEAD)" "$(git -C "$scratch/head" rev-parse HEAD)" \
     > "$scratch/decision.json" || code=$?
-  git worktree remove "$scratch/head"
-  git worktree remove "$scratch/base"
   if [ "$code" -gt 2 ]; then exit "$code"; fi
   cat "$scratch/decision.json"
 )
