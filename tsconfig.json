@@ -7,7 +7,7 @@
     "target": "ES2024",
     "module": "ESNext",
     "moduleDetection": "force",
-    "types": []
+    "types": ["bun"]
   },
-  "include": ["docs/**/*.js"]
+  "include": ["docs/**/*.js", "tests/**/*.ts"]
 }

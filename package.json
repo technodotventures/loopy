@@ -4,12 +4,13 @@
   "packageManager": "bun@1.5.0",
   "scripts": {
     "validate": "python3 tools/validate.py loopy.yml templates/loopy.yml examples/*.yml",
-    "test": "python3 -m unittest discover -s tests",
-    "lint": "ruff check && oxlint --deny-warnings docs",
+    "test": "python3 -m unittest discover -s tests && bun test tests/",
+    "lint": "ruff check && oxlint --deny-warnings docs tests",
     "typecheck": "pyright && tsc --noEmit",
     "check": "bun run lint && bun run typecheck && bun run validate && bun run test"
   },
   "devDependencies": {
+    "@types/bun": "1.5.0",
     "lighthouse": "13.9.1",
     "oxlint": "1.99.0",
     "pyright": "1.1.414",

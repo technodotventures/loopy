@@ -1,25 +1,54 @@
 name: loopy-decide
 on:
   pull_request:
-    types: [opened, synchronize, ready_for_review, labeled]
+    types: [opened, reopened, synchronize, ready_for_review, labeled]
 
 permissions:
   contents: read
 
 concurrency:
-  group: loopy-decide-${{ github.event.pull_request.number }}
+  # An unrelated label event must not cancel an active score.
+  group: loopy-decide-${{ github.event.pull_request.number }}-${{ github.event.action == 'labeled' && github.event.label.name != 'loopy:experiment' }}
   cancel-in-progress: true
 
 env:
   BASE_SHA: ${{ github.event.pull_request.base.sha }}
   HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+  PYTHONDONTWRITEBYTECODE: "1"
 
 jobs:
-  score:
+  prepare:
     if: >-
-      startsWith(github.head_ref, 'loopy/') &&
+      (github.event.action != 'labeled' || github.event.label.name == 'loopy:experiment') &&
+      startsWith(github.head_ref, 'loopy/prop-') &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       contains(github.event.pull_request.labels.*.name, 'loopy:experiment')
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Retire previous verdicts before scoring a new revision
+        if: >-
+          contains(github.event.pull_request.labels.*.name, 'loopy:keep') ||
+          contains(github.event.pull_request.labels.*.name, 'loopy:revert') ||
+          contains(github.event.pull_request.labels.*.name, 'loopy:needs-human')
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const {data: pr} = await github.rest.pulls.get({...context.repo, pull_number: context.issue.number});
+            const labels = pr.labels.map(label => label.name);
+            if (pr.state !== 'open' || pr.head.sha !== process.env.HEAD_SHA ||
+                pr.base.sha !== process.env.BASE_SHA || !labels.includes('loopy:experiment')) {
+              return core.setFailed('Experiment revision changed before scoring');
+            }
+            for (const name of ['loopy:keep', 'loopy:revert', 'loopy:needs-human']) {
+              if (labels.includes(name)) {
+                await github.rest.issues.removeLabel({...context.repo, issue_number: pr.number, name});
+              }
+            }
+
+  score:
+    needs: prepare
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -135,26 +164,18 @@ jobs:
             const verdicts = ['keep', 'revert', 'needs-human'];
             if (!verdicts.includes(decision.verdict)) throw new Error('Invalid verdict');
             const pull = {...context.repo, pull_number: context.issue.number};
-            const {data: current} = await github.rest.pulls.get(pull);
-            const labels = current.labels.map(label => label.name);
-            if (current.state !== 'open' || current.head.sha !== process.env.HEAD_SHA ||
-                current.base.sha !== process.env.BASE_SHA || !labels.includes('loopy:experiment')) {
-              core.notice('Skipping stale verdict');
-              return;
-            }
-            const issue = {...context.repo, issue_number: current.number};
-            const name = 'loopy:' + decision.verdict;
-            for (const old of verdicts.map(value => 'loopy:' + value)) {
-              if (old !== name && labels.includes(old)) {
-                await github.rest.issues.removeLabel({...issue, name: old});
-              }
-            }
-            await github.rest.issues.addLabels({...issue, labels: [name]});
+            const isCurrent = async () => {
+              const {data: pr} = await github.rest.pulls.get(pull);
+              return pr.state === 'open' && pr.head.sha === process.env.HEAD_SHA &&
+                pr.base.sha === process.env.BASE_SHA && pr.labels.some(label => label.name === 'loopy:experiment');
+            };
+            if (!await isCurrent()) return core.notice('Skipping stale verdict');
+            const issue = {...context.repo, issue_number: context.issue.number};
             const rows = decision.gate_trace.map(({gate, ok, detail}) =>
               [gate, ok ? 'pass' : 'fail', detail].join(' | '));
             const body = [
               '### Loopy decide · ' + decision.verdict,
-              'Commit ' + current.head.sha,
+              'Commit ' + process.env.HEAD_SHA,
               '',
               '~~~text',
               ...rows.map(row => row.replaceAll('~', '∼').replace(/[\r\n]/g, ' ').slice(0, 4000)),
@@ -162,6 +183,8 @@ jobs:
               decision.decided_by
             ].join('\n');
             await github.rest.issues.createComment({...issue, body});
-            if (decision.verdict === 'revert') {
+            if (!await isCurrent()) return core.notice('Skipping stale label');
+            await github.rest.issues.addLabels({...issue, labels: ['loopy:' + decision.verdict]});
+            if (decision.verdict === 'revert' && await isCurrent()) {
               await github.rest.pulls.update({...pull, state: 'closed'});
             }
