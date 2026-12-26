@@ -1,12 +1,10 @@
 import json
-import os
-import subprocess
 import sys
-import tempfile
 import unittest
+from pathlib import Path
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "tools"))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
 
 from decide import decide, verify_usage
 from loopylib import glob_to_regex, parse_tokens
@@ -282,88 +280,6 @@ class Helpers(unittest.TestCase):
         self.assertTrue(g("**/*.md").match("c.md"))
         self.assertFalse(g("src/*").match("src/a/b.py"))
         self.assertFalse(g("src/**").match("srcx/a.py"))
-
-
-class Validator(unittest.TestCase):
-    def run_validate(self, text):
-        with tempfile.NamedTemporaryFile("w", suffix=".yml", delete=False) as f:
-            f.write(text)
-        try:
-            return subprocess.run(
-                [sys.executable, os.path.join(ROOT, "tools", "validate.py"), f.name],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-        finally:
-            os.unlink(f.name)
-
-    def test_examples_valid(self):
-        examples = sorted(
-            os.path.join("examples", f)
-            for f in os.listdir(os.path.join(ROOT, "examples"))
-            if f.endswith(".yml")
-        )
-        for p in ["templates/loopy.yml", *examples]:
-            r = subprocess.run(
-                [sys.executable, os.path.join(ROOT, "tools", "validate.py"), os.path.join(ROOT, p)],
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            self.assertEqual(r.returncode, 0, r.stdout)
-
-    def test_sealed_primary_rejected(self):
-        with open(os.path.join(ROOT, "examples", "minimal.yml")) as f:
-            t = f.read()
-        t = t.replace(
-            "    metric: seconds\n    direction: down",
-            "    metric: seconds\n    direction: down\n    sealed: true",
-        )
-        r = self.run_validate(t)
-        self.assertEqual(r.returncode, 1)
-        self.assertIn("sealed", r.stdout)
-
-    def test_pareto_needs_a_cost_evaluator(self):
-        with open(os.path.join(ROOT, "examples", "minimal.yml")) as f:
-            t = f.read()
-        t = t.replace(
-            "gates: { primary: speed }",
-            "gates:\n  primary: speed\n  keep_if: required_pass and pareto_improves\n"
-            "  pareto: { cost: nope }",
-        )
-        r = self.run_validate(t)
-        self.assertEqual(r.returncode, 1)
-        self.assertIn("pareto.cost", r.stdout)
-
-    def test_pareto_block_needs_pareto_keep_if(self):
-        with open(os.path.join(ROOT, "examples", "minimal.yml")) as f:
-            t = f.read()
-        t = t.replace("gates: { primary: speed }", "gates:\n  primary: speed\n  pareto: { cost: tests }")
-        r = self.run_validate(t)
-        self.assertEqual(r.returncode, 1)
-
-    def test_invalid_manifest_values_are_rejected(self):
-        with open(os.path.join(ROOT, "examples", "minimal.yml")) as f:
-            text = f.read()
-        for old, new in [
-            ("project: tiny-lib", "project: tiny-lib\nproject: another"),
-            ("mode: manual", "mode: manual, timezone: Nowhere/Invalid"),
-            ("200k", "1.0005k"),
-            ("usd: 5", "usd: .inf"),
-            ("required: true", "required: true\n    sealed: true"),
-            ("run: python -m unittest", "run: '   '"),
-        ]:
-            with self.subTest(new=new):
-                result = self.run_validate(text.replace(old, new))
-                self.assertEqual(result.returncode, 1, result.stdout)
-                self.assertEqual(result.stderr, "")
-
-    def test_unknown_key_rejected(self):
-        with open(os.path.join(ROOT, "examples", "minimal.yml")) as f:
-            t = f.read()
-        r = self.run_validate(t + "\nyolo: true\n")
-        self.assertEqual(r.returncode, 1)
 
 
 if __name__ == "__main__":

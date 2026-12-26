@@ -112,7 +112,7 @@ def main():
         info = parse_json(Path(directory, "aw_info.json").read_text(encoding="utf-8"))
         counters = parse_json(Path(directory, "agent_usage.json").read_text(encoding="utf-8"))
         result = json.dumps(usage(run, info, counters))
-    with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+    with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
         print(f"proposal={proposal}", f"usage={result}", sep="\n", file=output)
     print(result)
 

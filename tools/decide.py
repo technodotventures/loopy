@@ -216,7 +216,7 @@ def main(argv=None):
         decision = decide(manifest, exp)
         validate(decision, "records/decision")
         if a.out:
-            with open(a.out, "a", encoding="utf-8") as ledger:
+            with Path(a.out).open("a", encoding="utf-8") as ledger:
                 ledger.write(json.dumps(decision, separators=(",", ":")) + "\n")
     except (OSError, subprocess.SubprocessError, TypeError, ValueError, RecursionError) as exc:
         print(json.dumps({"error": str(exc)}), file=sys.stderr)

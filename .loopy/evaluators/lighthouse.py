@@ -44,7 +44,7 @@ def audit(url, out):
         "--chrome-flags=--headless",
     ]
     subprocess.run(cmd, check=True, timeout=300, stdout=subprocess.DEVNULL)
-    with open(out, encoding="utf-8") as f:
+    with out.open(encoding="utf-8") as f:
         report = json.load(f)
     return {c: round(100 * (report["categories"][c]["score"] or 0)) for c in CATEGORIES}
 

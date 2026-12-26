@@ -1,6 +1,4 @@
 import json
-import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -8,10 +6,10 @@ import unittest
 from datetime import datetime
 from pathlib import Path
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TOOLS = os.path.join(ROOT, "tools")
+ROOT = Path(__file__).resolve().parents[1]
+TOOLS = ROOT / "tools"
 
-sys.path.insert(0, TOOLS)
+sys.path.insert(0, str(TOOLS))
 from evaluate import cycle_number, run_one
 from loopylib import validate
 
@@ -38,42 +36,35 @@ runner: { adapter: local }
 SCORE = 'import json; print(json.dumps({"metric": "score", "value": float(open("src/value.txt").read()), "pass": True}))\n'
 
 
-def git(*a, cwd):
-    subprocess.run(["git", *a], cwd=cwd, check=True, capture_output=True)
+def git(*args, cwd):
+    config = ["-c", "user.email=t@t", "-c", "user.name=test", "-c", "commit.gpgsign=false"]
+    subprocess.run(["git", *config, *args], cwd=cwd, check=True, capture_output=True)
 
 
 class EndToEnd(unittest.TestCase):
     def setUp(self):
-        self.d = tempfile.mkdtemp()
-        base = os.path.join(self.d, "base")
-        os.makedirs(os.path.join(base, "src"))
-        os.makedirs(os.path.join(base, ".loopy", "evaluators"))
-        with open(os.path.join(base, "loopy.yml"), "w") as f:
-            f.write(MANIFEST)
-        with open(os.path.join(base, ".loopy", "evaluators", "score.py"), "w") as f:
-            f.write(SCORE)
-        with open(os.path.join(base, "src", "value.txt"), "w") as f:
-            f.write("1.0")
-        git("init", "-q", "-b", "main", cwd=base)
-        git("-c", "user.email=t@t", "-c", "user.name=t", "add", ".", cwd=base)
-        git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "base", cwd=base)
-        head = os.path.join(self.d, "head")
-        git("clone", "-q", base, head, cwd=self.d)
-        self.base, self.head = base, head
-
-    def tearDown(self):
-        shutil.rmtree(self.d)
+        self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.base, self.head = self.root / "base", self.root / "head"
+        (self.base / "src").mkdir(parents=True)
+        (self.base / ".loopy/evaluators").mkdir(parents=True)
+        (self.base / "loopy.yml").write_text(MANIFEST)
+        (self.base / ".loopy/evaluators/score.py").write_text(SCORE)
+        (self.base / "src/value.txt").write_text("1.0")
+        git("init", "-q", "-b", "main", cwd=self.base)
+        git("add", ".", cwd=self.base)
+        git("commit", "-qm", "base", cwd=self.base)
+        git("clone", "-q", self.base, self.head, cwd=self.root)
 
     def change(self, path, text):
-        p = os.path.join(self.head, path)
-        os.makedirs(os.path.dirname(p), exist_ok=True)
-        with open(p, "w") as f:
-            f.write(text)
-        git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qam", "try", cwd=self.head)
+        target = self.head / path
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(text)
+        git("add", "--", path, cwd=self.head)
+        git("commit", "-qm", "try", cwd=self.head)
 
     def update_base(self, path, text, *, sync=True):
-        Path(self.base, path).write_text(text)
-        git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qam", "baseline", cwd=self.base)
+        (self.base / path).write_text(text)
+        git("commit", "-qam", "baseline", cwd=self.base)
         git("fetch", "-q", "origin", cwd=self.head)
         if sync:
             git("merge", "--ff-only", "origin/main", cwd=self.head)
@@ -82,9 +73,9 @@ class EndToEnd(unittest.TestCase):
         ev = subprocess.run(
             [
                 sys.executable,
-                os.path.join(TOOLS, "evaluate.py"),
+                TOOLS / "evaluate.py",
                 "--manifest",
-                os.path.join(self.base, "loopy.yml"),
+                self.base / "loopy.yml",
                 "--base",
                 self.base,
                 "--head",
@@ -102,22 +93,21 @@ class EndToEnd(unittest.TestCase):
             check=True,
         )
         exp = json.loads(ev.stdout)
-        p = os.path.join(self.d, "exp.json")
-        with open(p, "w") as f:
-            json.dump(exp, f)
+        p = self.root / "exp.json"
+        p.write_text(ev.stdout)
         dc = subprocess.run(
             [
                 sys.executable,
-                os.path.join(TOOLS, "decide.py"),
+                TOOLS / "decide.py",
                 "--manifest",
-                os.path.join(self.base, "loopy.yml"),
+                self.base / "loopy.yml",
                 "--experiment",
                 p,
                 "--commits",
                 exp["base_commit"],
                 exp["commit"],
                 "--out",
-                os.path.join(self.d, "ledger"),
+                self.root / "ledger",
             ],
             capture_output=True,
             text=True,
@@ -125,8 +115,9 @@ class EndToEnd(unittest.TestCase):
             cwd=self.head,
         )
         self.assertIn(dc.returncode, [0, 1, 2], dc.stderr)
-        self.assertEqual(json.loads(Path(self.d, "ledger").read_text()), json.loads(dc.stdout))
-        return exp, json.loads(dc.stdout), dc.returncode
+        decision = json.loads(dc.stdout)
+        self.assertEqual(json.loads((self.root / "ledger").read_text()), decision)
+        return exp, decision, dc.returncode
 
     def test_improvement_kept(self):
         self.change("src/value.txt", "2.0")
@@ -151,11 +142,11 @@ class EndToEnd(unittest.TestCase):
                 result = subprocess.run(
                     [
                         sys.executable,
-                        os.path.join(TOOLS, "decide.py"),
+                        TOOLS / "decide.py",
                         "--manifest",
-                        os.path.join(self.base, "loopy.yml"),
+                        self.base / "loopy.yml",
                         "--experiment",
-                        os.path.join(self.d, "exp.json"),
+                        self.root / "exp.json",
                         "--runner-usage",
                         json.dumps({"minutes": 0, "tokens": tokens}),
                     ],
@@ -164,6 +155,14 @@ class EndToEnd(unittest.TestCase):
                 )
                 self.assertEqual(result.returncode, 3)
                 self.assertIn("runner tokens", json.loads(result.stderr)["error"])
+
+    def test_new_files_are_checked_against_the_allowlist(self):
+        self.change("src/assets/new file", "new")
+        self.change("outside", "unlisted")
+        exp, decision, code = self.run_loop()
+        self.assertEqual(exp["paths"], ["outside", "src/assets/new file"])
+        self.assertEqual(exp["evaluator_results"], {})
+        self.assertEqual((decision["verdict"], code), ("revert", 1))
 
     def test_rename_preserves_both_paths(self):
         git("mv", ".loopy/evaluators/score.py", "src/café test.py", cwd=self.head)
@@ -176,7 +175,7 @@ class EndToEnd(unittest.TestCase):
 
     def test_over_budget_does_not_start_a_command(self):
         self.change("src/value.txt", "2.0")
-        usage = Path(self.d, "usage.json")
+        usage = self.root / "usage.json"
         usage.write_text('{"tokens":100001,"minutes":0}')
         exp, decision, code = self.run_loop("--usage", str(usage))
         self.assertEqual(exp["status"], "over_budget")
@@ -202,16 +201,16 @@ class EndToEnd(unittest.TestCase):
             self.run_loop(*args)
         self.assertEqual(failure.exception.returncode, 3)
         self.assertIn(message, json.loads(failure.exception.stderr)["error"])
-        self.assertFalse(Path(self.d, "ledger").exists())
+        self.assertFalse((self.root / "ledger").exists())
 
     def test_uncommitted_files_do_not_influence_a_verdict(self):
         self.change("src/value.txt", "0")
-        Path(self.head, "src/value.txt").write_text("5")
+        (self.head / "src/value.txt").write_text("5")
         self.assert_invalid_checkout("clean checkout")
         git("add", "src/value.txt", cwd=self.head)
         self.assert_invalid_checkout("clean checkout")
         git("restore", "--source=HEAD", "--staged", "--worktree", "src/value.txt", cwd=self.head)
-        Path(self.base, "extra").touch()
+        (self.base / "extra").touch()
         self.assert_invalid_checkout("clean checkout")
 
     def test_older_scorer_cannot_compete_against_newer_base(self):
@@ -221,7 +220,7 @@ class EndToEnd(unittest.TestCase):
 
     def test_manifest_must_match_selected_base(self):
         self.change("src/value.txt", "2")
-        other = Path(self.d, "alternative.yml")
+        other = self.root / "alternative.yml"
         other.write_text(MANIFEST.replace("100k", "120k"))
         self.assert_invalid_checkout("manifest does not match", "--manifest", str(other))
 
