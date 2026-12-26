@@ -9,7 +9,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from gh_usage import PROVE, execution, usage
+from gh_usage import PROVE, execution, proposal_id, usage
 
 WORKFLOWS = ROOT / ".github/workflows"
 TEMPLATE = ROOT / "templates/gh-aw"
@@ -42,6 +42,12 @@ class Workflows(unittest.TestCase):
                         self.assertIn("issues", front["tools"]["github"]["toolsets"])
                         self.assertTrue(front["safe-outputs"]["create-pull-request"]["draft"])
 
+    def test_proposal_is_the_record_id_from_the_issue(self):
+        self.assertEqual(proposal_id("[proposal] prop-2-2: Improve speed"), "prop-2-2")
+        for bad in ("loopy/prop-13-623ce447f5fdb474", "[proposal] prop-2/2", "[signal] prop-1"):
+            with self.assertRaises(ValueError):
+                proposal_id(bad)
+
     def test_usage_must_come_from_the_matching_prove_run(self):
         marker = '<!-- gh-aw-execution: {"repository":"a/b","aw_workflow_id":"loopy-prove","run_id":"5","run_attempt":"1"} -->'
         self.assertEqual(execution(marker, "a/b"), (5, 1))
@@ -53,15 +59,18 @@ class Workflows(unittest.TestCase):
             "id": 5,
             "run_attempt": 1,
             "path": PROVE,
+            "conclusion": "success",
+            "head_sha": "abc",
             "event": "workflow_dispatch",
             "repository": {"full_name": "a/b"},
             "run_started_at": "2026-01-01T12:00:00Z",
             "updated_at": "2026-01-01T12:01:30Z",
         }
-        info = {"repository": "a/b", "run_id": 5, "run_attempt": "1"}
+        info = {"repository": "a/b", "run_id": 5, "run_attempt": "1", "sha": "abc", "dry_run": False}
         counts = {"input_tokens": 10, "output_tokens": 3, "cache_read_tokens": 8, "cache_write_tokens": 2}
         self.assertEqual(usage(run, info, counts), {"tokens": 23, "minutes": 1.5})
-        with self.assertRaises(ValueError):
-            usage(run, dict(info, run_id=6), counts)
+        for invalid in (dict(info, run_id=6), dict(info, sha="def"), dict(info, dry_run=True)):
+            with self.assertRaises(ValueError):
+                usage(run, invalid, counts)
         with self.assertRaises(ValueError):
             usage(run, info, dict(counts, input_tokens=-1))

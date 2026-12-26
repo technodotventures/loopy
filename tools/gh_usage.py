@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read chargeable token counts and elapsed time from a completed Prove run."""
+"""Resolve the proposal issue and usage for a GitHub Prove experiment."""
 
 import json
 import os
@@ -26,10 +26,20 @@ def execution(body: str, repository: str) -> tuple[int, int]:
     return int(marker["run_id"]), int(marker["run_attempt"])
 
 
+def proposal_id(title: str) -> str:
+    match = re.match(r"^\[proposal\] (prop-[A-Za-z0-9._-]+)(?=[:\s]|$)", title)
+    if not match:
+        raise ValueError("expected a proposal issue title starting with [proposal] prop-<id>")
+    return match[1]
+
+
 def usage(run: dict, info: dict, counters: dict) -> dict:
     if (
         run["path"] != PROVE
         or run["event"] != "workflow_dispatch"
+        or run["conclusion"] != "success"
+        or run["head_sha"] != info["sha"]
+        or info["dry_run"] is not False
         or run["id"] != int(info["run_id"])
         or run["run_attempt"] != int(info["run_attempt"])
         or run["repository"]["full_name"] != info["repository"]
@@ -45,20 +55,31 @@ def usage(run: dict, info: dict, counters: dict) -> dict:
     return {"tokens": total, "minutes": elapsed.total_seconds() / 60}
 
 
+def api(path: str) -> dict:
+    return parse_json(subprocess.check_output(["gh", "api", path], text=True))
+
+
 def main():
     repository = os.environ["GITHUB_REPOSITORY"]
     event = parse_json(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
-    run_id, attempt = execution(event["pull_request"]["body"] or "", repository)
+    pull = event["pull_request"]
+    run_id, attempt = execution(pull["body"] or "", repository)
+    # gh-aw appends a unique suffix to the requested loopy/prop-<issue> branch.
+    branch = re.fullmatch(r"loopy/prop-([1-9][0-9]*)(?:-[a-zA-Z0-9._-]+)?", pull["head"]["ref"])
+    if not branch:
+        raise ValueError("expected a loopy/prop-<issue> branch")
+    proposal = proposal_id(api(f"repos/{repository}/issues/{branch[1]}")["title"])
     # Safe outputs can open the PR before the conclusion job publishes usage.
-    while True:
-        run = parse_json(
-            subprocess.check_output(["gh", "api", f"repos/{repository}/actions/runs/{run_id}"], text=True)
-        )
-        if run["run_attempt"] != attempt or run["path"] != PROVE:
-            raise ValueError("wrong Prove attempt or workflow")
+    deadline = time.monotonic() + 540
+    while time.monotonic() < deadline:
+        run = api(f"repos/{repository}/actions/runs/{run_id}")
+        if run["run_attempt"] != attempt or run["path"] != PROVE or run["head_branch"] != pull["base"]["ref"]:
+            raise ValueError("wrong Prove attempt, workflow or branch")
         if run["status"] == "completed":
             break
         time.sleep(10)
+    else:
+        raise TimeoutError("Prove did not finish in time")
     with tempfile.TemporaryDirectory() as directory:
         subprocess.run(
             [
@@ -78,7 +99,10 @@ def main():
         )
         info = parse_json(Path(directory, "aw_info.json").read_text(encoding="utf-8"))
         counters = parse_json(Path(directory, "agent_usage.json").read_text(encoding="utf-8"))
-        print(json.dumps(usage(run, info, counters)))
+        result = json.dumps(usage(run, info, counters))
+    with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+        print(f"proposal={proposal}", f"usage={result}", sep="\n", file=output)
+    print(result)
 
 
 if __name__ == "__main__":
