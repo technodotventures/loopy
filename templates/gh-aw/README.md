@@ -15,7 +15,7 @@ Reference workflows for running a Loopy loop on [GitHub Agentic Workflows](https
 1. Copy the four workflow sources, `loopy-decide.yml` and `shared/` into `.github/workflows/`. Install the tools and schemas as described in [AGENTS.md](../../AGENTS.md).
 2. Match the schedules to `cadence` in `loopy.yml`, the Prove timeout to `budget.per_experiment.minutes`, and each command allowlist to your actual evaluators. Configure the score job to install your project’s dependencies from the trusted base. For a manual cadence, pass the cycle number explicitly with `--cycle`.
 3. Run `gh aw compile` and commit the `.md` sources and the generated `.lock.yml` files together. Include `.github/aw/actions-lock.json` when the compiler creates or updates it.
-4. Create the labels in [labels.yml](../labels.yml). Add a source label to the list and Listen allowlist for each extra source.
+4. Add a source label to [labels.yml](../labels.yml) and the Listen allowlist for each extra source. Run `bun tools/gh_labels.ts OWNER/REPO templates/labels.yml` from the Loopy checkout with the GitHub CLI signed in. This creates missing labels and updates matching ones in the named repository.
 5. Add your engine's secret (for example `ANTHROPIC_API_KEY` for `engine: claude`) in the repo settings.
 6. Protect the default branch and require Code Owner review for frozen paths.
 

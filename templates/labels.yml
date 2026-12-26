@@ -1,5 +1,5 @@
-# Loopy labels: the state machine. Create these in any repo that runs a loop.
-# With the GitHub CLI:  yq -r '.[] | [.name, .color, .description] | @tsv' labels.yml | while IFS=$'\t' read n c d; do gh label create "$n" --color "$c" --description "$d" --force; done
+# From the Loopy checkout, run bun tools/gh_labels.ts OWNER/REPO templates/labels.yml.
+# Existing labels with these names will be updated.
 - name: "loopy:request"
   color: "D9CFE6"
   description: "Community request for the loop to consider"
