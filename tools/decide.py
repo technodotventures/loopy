@@ -27,6 +27,7 @@ from loopylib import (
     matches_any,
     parse_json,
     timestamp,
+    valid_counter,
     validate,
 )
 
@@ -196,7 +197,10 @@ def main(argv=None):
         if a.runner_usage is not None:
             trusted = parse_json(a.runner_usage)
             for key in ("tokens", "minutes"):
-                if key not in trusted or exp["usage"][key] < trusted[key]:
+                value = trusted.get(key)
+                if not valid_counter(key, value):
+                    raise ValueError(f"invalid runner {key}")
+                if exp["usage"][key] < value:
                     raise ValueError(f"experiment understates runner {key}")
         decision = decide(manifest, exp)
         validate(decision, "records/decision")

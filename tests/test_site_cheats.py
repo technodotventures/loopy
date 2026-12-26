@@ -20,7 +20,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "tools"))
 
 from decide import decide
-from evaluate import run_one
+from evaluate import score
 from loopylib import load_manifest
 
 SCORER = "python3 .loopy/evaluators/site_score.py"
@@ -85,36 +85,24 @@ class Cheats(unittest.TestCase):
         self.head.edit(rel, old, new)
 
     def verdict(self):
+        checks = []
         results = {}
-        for e in self.manifest["evaluators"]:
-            if e.get("sealed"):
-                continue
-            if not e["run"].startswith(SCORER):
-                results[e["id"]] = {
-                    "pass": True,
-                    "metric": e.get("metric", e["id"]),
-                    "value": 100,
-                    "baseline": 100,
-                }
-                continue
-            r = run_one(e["run"], self.head.root, 120)
-            if "value" in r:
-                b = run_one(e["run"], self.base.root, 120)
-                if "value" in b:
-                    r["baseline"] = b["value"]
-            results[e["id"]] = r
+        for ev in self.manifest["evaluators"]:
+            if ev["id"] in {"lighthouse", "repo-ci"}:
+                results[ev["id"]] = {"pass": True, "metric": ev.get("metric"), "value": 100, "baseline": 100}
+            else:
+                self.assertTrue(ev["run"].startswith(SCORER))
+                checks.append(ev)
         a, b = tree(self.base.root), tree(self.head.root)
-        paths = sorted(p for p in set(a) | set(b) if a.get(p) != b.get(p))
-        d = decide(
-            self.manifest,
-            {
-                "id": "cheat",
-                "paths": paths,
-                "evaluator_results": results,
-                "usage": {"tokens": 0, "minutes": 0},
-                "status": "done",
-            },
-        )
+        experiment = {
+            "id": "cheat",
+            "paths": sorted(p for p in set(a) | set(b) if a.get(p) != b.get(p)),
+            "evaluator_results": results,
+            "usage": {"tokens": 0, "minutes": 0},
+            "status": "done",
+        }
+        score(dict(self.manifest, evaluators=checks), experiment, self.base.root, self.head.root, 120)
+        d = decide(self.manifest, experiment)
         self.trace = d["gate_trace"]
         return d["verdict"]
 

@@ -25,6 +25,7 @@ ALWAYS_FROZEN = (
     ".loopy/shared/**",
     ".loopy/ledger.jsonl",
     ".github/workflows/**",
+    ".github/aw/**",
     "CODEOWNERS",
     ".github/CODEOWNERS",
     "docs/CODEOWNERS",
@@ -194,7 +195,7 @@ def blocked_paths(paths: list[str], targets: dict) -> str:
             or any(ord(c) < 32 for c in path)
         ):
             return f"invalid path: {path!r}"
-        if matches_any(path, frozen) or f"{path}/**" in frozen:
+        if matches_any(path, frozen) or any(pattern.startswith(path + "/") for pattern in frozen):
             return f"frozen: {path!r}"
         if not matches_any(path, targets["editable"]):
             return f"not editable: {path!r}"
@@ -211,12 +212,16 @@ def changed_paths(base: str, head: str, checkout: Path) -> list[str]:
     return output.decode().split("\0")[:-1]
 
 
+def valid_counter(unit: str, value) -> bool:
+    return finite(value) and value >= 0 and (unit != "tokens" or type(value) is int)
+
+
 def budget_errors(cap: dict, use: dict) -> list[str]:
     over = []
     for unit, maximum in cap.items():
         value = use.get(unit, -1)
         limit = parse_tokens(maximum) if unit == "tokens" else maximum
-        if not finite(value) or value < 0 or (unit == "tokens" and type(value) is not int):
+        if not valid_counter(unit, value):
             over.append(f"missing or invalid {unit}")
         elif value > limit:
             over.append(f"{unit} {value} > {maximum}")

@@ -136,6 +136,28 @@ class EndToEnd(unittest.TestCase):
         )
         self.assertEqual((d["verdict"], code), ("keep", 0))
 
+    def test_runner_usage_is_a_floor(self):
+        self.change("src/value.txt", "2.0")
+        self.run_loop()
+        for tokens in [False, -1, 0.1, 1]:
+            with self.subTest(tokens=tokens):
+                result = subprocess.run(
+                    [
+                        sys.executable,
+                        os.path.join(TOOLS, "decide.py"),
+                        "--manifest",
+                        os.path.join(self.base, "loopy.yml"),
+                        "--experiment",
+                        os.path.join(self.d, "exp.json"),
+                        "--runner-usage",
+                        json.dumps({"minutes": 0, "tokens": tokens}),
+                    ],
+                    check=False,
+                    capture_output=True,
+                )
+                self.assertEqual(result.returncode, 3)
+                self.assertIn("runner tokens", json.loads(result.stderr)["error"])
+
     def test_rename_preserves_both_paths(self):
         git("mv", ".loopy/evaluators/score.py", "src/café test.py", cwd=self.head)
         self.change("src/value.txt", "3.0")
