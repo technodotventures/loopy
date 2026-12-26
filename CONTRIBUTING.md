@@ -10,12 +10,17 @@ Open an issue with the **Loopy request** form. Ideas, feedback, papers and integ
 
 Small fixes (typos, broken links, schema bugs) are welcome as normal PRs. For anything that changes the protocol itself, open a request first so it can be discussed.
 
-Before you send a PR:
+Use Python 3.12 or newer, Bun and Node 26. From the repo root, run
 
 ```bash
-python tools/validate.py templates/loopy.yml examples/*.yml
-python -m unittest discover -s tests
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+bun install --frozen-lockfile
+bun run check
 ```
+
+The check runs Ruff, Oxlint, Pyright, TypeScript, manifest validation and the Python tests. For website changes, also run `python .loopy/evaluators/lighthouse.py` with Chrome installed. See [the local run instructions](.loopy/RUNNING.md).
 
 ## What stays human
 

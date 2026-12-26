@@ -1,10 +1,6 @@
 #!/usr/bin/env python3
 """Independent check for loopy.systems: Google Lighthouse, run only by the decide job.
 
-The prove agents can't run this: it isn't in their bash allowlist, and their network
-allowlist has no npm. So they can't tune a change against it. It scores the site with
-someone else's idea of good, which site_score.py can't be gamed into.
-
 Serves docs/ locally, runs Lighthouse on the home page and the brand page, and prints
 
   {"metric": "lighthouse", "value": <mean of the six scores, 0-100>, "pass": <every score >= FLOOR>}
@@ -12,35 +8,41 @@ Serves docs/ locally, runs Lighthouse on the home page and the brand page, and p
 The value feeds a no-regression guard in loopy.yml; the floor makes it a required check.
 
 Categories: accessibility, best-practices, seo. Performance is left out because it is
-too noisy on shared CI machines to gate on. Needs Node >= 22.19 and Chrome (both are on
-GitHub's ubuntu-latest runners; set CHROME_PATH elsewhere). Run from the repo root.
+too noisy on shared CI machines to gate on. Run bun install --frozen-lockfile, then use Node and Chrome from the repo root.
 
 This file is frozen. Only the approvers in loopy.yml can change it.
 """
+
 import functools
 import http.server
 import json
-import os
 import subprocess
 import sys
 import tempfile
 import threading
+from pathlib import Path
 
-LIGHTHOUSE = "lighthouse@13.5.0"
+LIGHTHOUSE = Path("node_modules/.bin/lighthouse").absolute()
 CATEGORIES = ["accessibility", "best-practices", "seo"]
 PAGES = ["/", "/brand/"]
 FLOOR = 90
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
-    def log_message(self, *a):
+    def log_message(self, format, *args):
         pass
 
 
 def audit(url, out):
-    cmd = ["npx", "--yes", LIGHTHOUSE, url, "--output=json", f"--output-path={out}", "--quiet",
-           "--only-categories=" + ",".join(CATEGORIES),
-           "--chrome-flags=--headless=new --no-sandbox --disable-gpu"]
+    cmd = [
+        LIGHTHOUSE,
+        url,
+        "--output=json",
+        f"--output-path={out}",
+        "--quiet",
+        "--only-categories=" + ",".join(CATEGORIES),
+        "--chrome-flags=--headless",
+    ]
     subprocess.run(cmd, check=True, timeout=300, stdout=subprocess.DEVNULL)
     with open(out, encoding="utf-8") as f:
         report = json.load(f)
@@ -48,7 +50,7 @@ def audit(url, out):
 
 
 def main():
-    handler = functools.partial(Quiet, directory=os.path.join(os.getcwd(), "docs"))
+    handler = functools.partial(Quiet, directory="docs")
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{server.server_address[1]}"
@@ -56,14 +58,15 @@ def main():
     try:
         with tempfile.TemporaryDirectory() as tmp:
             for i, page in enumerate(PAGES):
-                for c, s in audit(base + page, os.path.join(tmp, f"{i}.json")).items():
+                for c, s in audit(base + page, Path(tmp) / f"{i}.json").items():
                     scores[f"{page} {c}"] = s
-    except Exception as e:  # noqa: BLE001
+    except (OSError, subprocess.SubprocessError, KeyError, ValueError, TypeError) as e:
         print(f"lighthouse failed: {e}", file=sys.stderr)
         print(json.dumps({"metric": "lighthouse", "pass": False}))
         return 1
     finally:
         server.shutdown()
+        server.server_close()
     low = min(scores.values())
     for k, s in sorted(scores.items()):
         print(f"{s:4d}  {k}" + ("  << below floor" if s < FLOOR else ""), file=sys.stderr)
