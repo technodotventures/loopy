@@ -11,7 +11,9 @@ on:
 permissions:
   contents: read
   issues: read
-engine: claude
+engine:
+  id: claude
+  version: "2.1.352"
 concurrency:
   job-discriminator: ${{ github.event.inputs.proposal }}
 timeout-minutes: 20

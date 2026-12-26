@@ -6,7 +6,9 @@ permissions:
   contents: read
   issues: read
   pull-requests: read
-engine: claude
+engine:
+  id: claude
+  version: "2.1.352"
 timeout-minutes: 20
 network:
   allowed: [defaults]

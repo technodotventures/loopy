@@ -9,6 +9,7 @@ permissions:
   issues: read
 engine:
   id: claude
+  version: "2.1.352"
   model: claude-haiku-5-5
 timeout-minutes: 15
 network:

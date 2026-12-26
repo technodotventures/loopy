@@ -9,7 +9,9 @@ on:
 permissions:
   contents: read
   issues: read
-engine: claude
+engine:
+  id: claude
+  version: "2.1.352"
 timeout-minutes: 15
 network:
   allowed: [defaults]

@@ -12,6 +12,7 @@ permissions:
   issues: read
 engine:
   id: claude
+  version: "2.1.352"
   model: claude-sonnet-5-5
 concurrency:
   job-discriminator: ${{ github.event.inputs.proposal }}
