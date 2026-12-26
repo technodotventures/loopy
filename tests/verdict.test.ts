@@ -1,57 +1,51 @@
 import { expect, test } from "bun:test";
-import workflow from "../.github/workflows/loopy-decide.yml";
-
-// Execute the exact Actions snippets with a local PR and no GitHub client or credentials.
-const { jobs } = workflow as { jobs: Record<string, { steps: { with?: { script?: string } }[] }> };
-const AsyncFunction = Object.getPrototypeOf(async () => {}).constructor;
+import { experiment } from "../tools/gh_verdict.mts";
 
 function fixture() {
   const pr = {
-    number: 17, state: "open", head: { sha: "candidate" }, base: { sha: "base" },
+    number: 17, state: "open", head: { sha: "candidate", ref: "loopy/prop-17" }, base: { sha: "base", ref: "main" },
     labels: [{ name: "loopy:experiment" }, { name: "bug" }],
   };
   const messages: string[] = [];
   const pulls = {
-    get: () => ({ data: pr }),
-    update: ({ state }: { state: string }) => { pr.state = state; },
+    get: async () => ({ data: structuredClone(pr) }),
+    update: async ({ state }: { state: string }) => { pr.state = state; },
   };
   const issues = {
-    removeLabel: ({ name }: { name: string }) => {
+    removeLabel: async ({ name }: { name: string }) => {
       pr.labels = pr.labels.filter(item => item.name !== name);
     },
-    addLabels: ({ labels }: { labels: string[] }) => {
+    addLabels: async ({ labels }: { labels: string[] }) => {
       pr.labels.push(...labels.map(name => ({ name })));
     },
-    createComment: ({ body }: { body: string }) => { messages.push(body); },
+    createComment: async ({ body }: { body: string }) => { messages.push(body); },
   };
 
-  async function run(job: "prepare" | "verdict", verdict?: string) {
-    const source = jobs[job].steps.at(-1)?.with?.script;
-    if (!source) throw new Error(`No github-script step in ${job}`);
-    const action = new AsyncFunction("github", "context", "core", "require", "process", source);
-    const decision = { verdict, gate_trace: [{ gate: "frozen", ok: false, detail: "~~~\n@viewer" }], decided_by: "test" };
-    await action(
-      { rest: { pulls, issues } },
-      { repo: { owner: "local", repo: "test" }, issue: { number: pr.number } },
-      { notice() {}, setFailed(message: string) { throw new Error(message); } },
-      () => ({ readFileSync: () => JSON.stringify(decision) }),
-      { env: { HEAD_SHA: "candidate", BASE_SHA: "base" } },
-    );
+  const subject = experiment({ pulls, issues }, {
+    repo: { owner: "local", repo: "test" },
+    payload: { pull_request: structuredClone(pr) },
+  });
+  function publish(verdict: string) {
+    return subject.publish({
+      verdict,
+      gate_trace: [{ gate: "frozen", ok: false, detail: "~~~\n@viewer" }],
+      decided_by: "test",
+    });
   }
-  return { pr, messages, run, issues, labels: () => pr.labels.map(label => label.name) };
+  return { pr, messages, prepare: subject.prepare, publish, issues, labels: () => pr.labels.map(label => label.name) };
 }
 
 test("a failed rescore cannot leave the previous verdict in place", async () => {
-  const { pr, run, labels } = fixture();
+  const { pr, prepare, labels } = fixture();
   pr.labels.push({ name: "loopy:keep" }, { name: "loopy:needs-human" });
-  await run("prepare");
+  await prepare();
   expect(labels()).toEqual(["loopy:experiment", "bug"]);
 });
 
 for (const verdict of ["keep", "needs-human", "revert"]) {
   test(`${verdict} labels the current revision and only revert closes it`, async () => {
-    const { pr, run, labels, messages } = fixture();
-    await run("verdict", verdict);
+    const { pr, publish, labels, messages } = fixture();
+    await publish(verdict);
     expect(labels()).toEqual(["loopy:experiment", "bug", "loopy:" + verdict]);
     expect(pr.state).toBe(verdict === "revert" ? "closed" : "open");
     expect(messages).toHaveLength(1);
@@ -62,30 +56,64 @@ for (const verdict of ["keep", "needs-human", "revert"]) {
 
 for (const part of ["head", "base", "state", "labels"] as const) {
   test(`changes to ${part} block verdicts and label removal`, async () => {
-    const { pr, run, labels, messages } = fixture();
+    const { pr, prepare, publish, labels, messages } = fixture();
     if (part === "head" || part === "base") pr[part].sha = "changed";
     else if (part === "state") pr.state = "closed";
     else pr.labels.shift();
     pr.labels.push({ name: "loopy:keep" });
     const before = labels();
-    await expect(run("prepare")).rejects.toThrow("revision changed");
-    await run("verdict", "revert");
+    await expect(prepare()).rejects.toThrow("revision changed");
+    await publish("revert");
     expect(labels()).toEqual(before);
     expect(messages).toHaveLength(0);
   });
 }
 
 test("a push during the comment stops the label and close", async () => {
-  const { pr, run, labels, issues } = fixture();
-  issues.createComment = () => { pr.head.sha = "updated"; };
-  await run("verdict", "revert");
+  const { pr, publish, labels, issues } = fixture();
+  issues.createComment = async () => { pr.head.sha = "updated"; };
+  await publish("revert");
   expect(labels()).toEqual(["loopy:experiment", "bug"]);
   expect(pr.state).toBe("open");
 });
 
 test("a push after labeling stops the close", async () => {
-  const { pr, run, issues } = fixture();
-  issues.addLabels = () => { pr.head.sha = "updated"; };
-  await run("verdict", "revert");
+  const { pr, publish, issues } = fixture();
+  issues.addLabels = async () => { pr.head.sha = "updated"; };
+  await publish("revert");
   expect(pr.state).toBe("open");
+});
+
+test("publishing replaces verdicts added during scoring", async () => {
+  const { pr, prepare, publish, labels } = fixture();
+  await prepare();
+  pr.labels.push({ name: "loopy:keep" });
+  await publish("needs-human");
+  expect(labels()).toEqual(["loopy:experiment", "bug", "loopy:needs-human"]);
+});
+
+test("retargeting to a branch at the same commit prevents writes", async () => {
+  const { pr, publish, messages } = fixture();
+  pr.base.ref = "other";
+  await publish("keep");
+  expect(messages).toHaveLength(0);
+});
+
+test("invalid decisions never mutate the pull request", async () => {
+  const { publish, messages, labels } = fixture();
+  await expect(publish("close")).rejects.toThrow("Invalid verdict");
+  expect(messages).toHaveLength(0);
+  expect(labels()).toEqual(["loopy:experiment", "bug"]);
+});
+
+test("a push during label removal stops further changes", async () => {
+  const { pr, prepare, issues } = fixture();
+  pr.labels.push({ name: "loopy:keep" }, { name: "loopy:needs-human" });
+  let removed = 0;
+  issues.removeLabel = async () => {
+    removed++;
+    pr.head.sha = "new";
+  };
+  await expect(prepare()).rejects.toThrow("revision changed");
+  expect(removed).toBe(1);
 });

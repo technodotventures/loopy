@@ -25,27 +25,19 @@ jobs:
       contains(github.event.pull_request.labels.*.name, 'loopy:experiment')
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pull-requests: write
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.BASE_SHA }}
+          persist-credentials: false
       - name: Retire previous verdicts before scoring a new revision
-        if: >-
-          contains(github.event.pull_request.labels.*.name, 'loopy:keep') ||
-          contains(github.event.pull_request.labels.*.name, 'loopy:revert') ||
-          contains(github.event.pull_request.labels.*.name, 'loopy:needs-human')
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
-            const {data: pr} = await github.rest.pulls.get({...context.repo, pull_number: context.issue.number});
-            const labels = pr.labels.map(label => label.name);
-            if (pr.state !== 'open' || pr.head.sha !== process.env.HEAD_SHA ||
-                pr.base.sha !== process.env.BASE_SHA || !labels.includes('loopy:experiment')) {
-              return core.setFailed('Experiment revision changed before scoring');
-            }
-            for (const name of ['loopy:keep', 'loopy:revert', 'loopy:needs-human']) {
-              if (labels.includes(name)) {
-                await github.rest.issues.removeLabel({...context.repo, issue_number: pr.number, name});
-              }
-            }
+            const {experiment} = require('./.loopy/tools/gh_verdict.mts');
+            await experiment(github.rest, context).prepare();
 
   score:
     needs: prepare
@@ -161,30 +153,5 @@ jobs:
           script: |
             const {readFileSync} = require('node:fs');
             const decision = JSON.parse(readFileSync('decision.json', 'utf8'));
-            const verdicts = ['keep', 'revert', 'needs-human'];
-            if (!verdicts.includes(decision.verdict)) throw new Error('Invalid verdict');
-            const pull = {...context.repo, pull_number: context.issue.number};
-            const isCurrent = async () => {
-              const {data: pr} = await github.rest.pulls.get(pull);
-              return pr.state === 'open' && pr.head.sha === process.env.HEAD_SHA &&
-                pr.base.sha === process.env.BASE_SHA && pr.labels.some(label => label.name === 'loopy:experiment');
-            };
-            if (!await isCurrent()) return core.notice('Skipping stale verdict');
-            const issue = {...context.repo, issue_number: context.issue.number};
-            const rows = decision.gate_trace.map(({gate, ok, detail}) =>
-              [gate, ok ? 'pass' : 'fail', detail].join(' | '));
-            const body = [
-              '### Loopy decide · ' + decision.verdict,
-              'Commit ' + process.env.HEAD_SHA,
-              '',
-              '~~~text',
-              ...rows.map(row => row.replaceAll('~', '∼').replace(/[\r\n]/g, ' ').slice(0, 4000)),
-              '~~~',
-              decision.decided_by
-            ].join('\n');
-            await github.rest.issues.createComment({...issue, body});
-            if (!await isCurrent()) return core.notice('Skipping stale label');
-            await github.rest.issues.addLabels({...issue, labels: ['loopy:' + decision.verdict]});
-            if (decision.verdict === 'revert' && await isCurrent()) {
-              await github.rest.pulls.update({...pull, state: 'closed'});
-            }
+            const {experiment} = require('./.loopy/tools/gh_verdict.mts');
+            await experiment(github.rest, context).publish(decision);

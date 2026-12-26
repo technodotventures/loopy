@@ -4,10 +4,12 @@
     "checkJs": true,
     "strict": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
     "target": "ES2024",
     "module": "ESNext",
     "moduleDetection": "force",
     "types": ["bun"]
   },
-  "include": ["docs/**/*.js", "tests/**/*.ts"]
+  "include": ["docs/**/*.js", "tests/**/*.ts", "tools/**/*.mts"]
 }
