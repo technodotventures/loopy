@@ -60,7 +60,7 @@ function random() {
 }
 
 const chart = element("livesvg");
-const live = chart.closest(".live");
+const live = element("simulation");
 const runCount = element("s-runs");
 const keptCount = element("s-kept");
 const bestScore = element("s-best");
@@ -160,7 +160,7 @@ function syncPlayback() {
   clearInterval(timer);
   toggle.textContent = paused ? "Play" : "Pause";
   const playing = onScreen && !paused && !document.hidden;
-  live?.classList.toggle("paused", !playing);
+  live.classList.toggle("paused", !playing);
   if (playing) {
     timer = window.setInterval(() => {
       experiment();
@@ -181,5 +181,5 @@ document.addEventListener("visibilitychange", syncPlayback);
 new IntersectionObserver(entries => {
   onScreen = entries[entries.length - 1].isIntersecting;
   syncPlayback();
-}).observe(chart);
+}).observe(live);
 syncPlayback();

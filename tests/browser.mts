@@ -24,7 +24,7 @@ try {
   }
 
   async function open(path: string, width: number) {
-    await page.setViewport({ width, height: 850 });
+    await page.setViewport({ width, height: 800 });
     await page.goto(base + path);
     await page.evaluate(() => Promise.all([...document.images].map(image => {
       image.loading = "eager";
@@ -40,7 +40,12 @@ try {
   const runs = () => page.$eval("#s-runs", el => Number(el.textContent));
   assert.equal(await runs(), 40);
   assert.equal(await page.$eval("#toggle-cycle", el => el.textContent), "Play");
-  await page.click("#toggle-cycle");
+  // The playback control can be visible while the plot itself is below the fold.
+  await page.setViewport({ width: 390, height: 560 });
+  await page.$eval("#toggle-cycle", el => el.scrollIntoView({ block: "end" }));
+  assert(await page.$eval("#livesvg", el => el.getBoundingClientRect().top >= innerHeight));
+  await page.focus("#toggle-cycle");
+  await page.keyboard.press("Enter");
   await page.waitForFunction(() => Number(document.querySelector("#s-runs")?.textContent) > 40);
   await page.click("#toggle-cycle");
   await motion(false);
