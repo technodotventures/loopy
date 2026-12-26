@@ -12,13 +12,13 @@ Reference workflows for running a Loopy loop on [GitHub Agentic Workflows](https
 
 ## Install
 
-1. Copy these files into `.github/workflows/` in your project.
-2. Match the schedules to `cadence` in `loopy.yml`, and `timeout-minutes` in `loopy-prove.md` to `budget.per_experiment.minutes`.
+1. Copy the four workflow sources, `loopy-decide.yml` and `shared/` into `.github/workflows/`. Install the tools and schemas as described in [AGENTS.md](../../AGENTS.md).
+2. Match the schedules to `cadence` in `loopy.yml`, the Prove timeout to `budget.per_experiment.minutes`, and each command allowlist to your actual evaluators. Configure the score job to install your project’s dependencies from the trusted base. For a manual cadence, pass the cycle number explicitly with `--cycle`.
 3. Run `gh aw compile` and commit the `.md` sources and the generated `.lock.yml` files together.
-4. Create the labels in `../labels.yml`.
+4. Create the labels in [labels.yml](../labels.yml). Add a source label to the list and Listen allowlist for each extra source.
 5. Add your engine's secret (for example `ANTHROPIC_API_KEY` for `engine: claude`) in the repo settings.
 6. Protect the default branch and require Code Owner review for frozen paths.
 
-## A note on versions
+## Compiler
 
-gh-aw is in public preview and its frontmatter still changes. These templates were written against the October 2026 reference. Pin the gh-aw version you compile with, commit the `.lock.yml` output, and check each key against the [frontmatter](https://github.github.com/gh-aw/reference/frontmatter/) and [safe outputs](https://github.github.com/gh-aw/reference/safe-outputs/) references when you upgrade. The v0.2 `loopy` CLI will generate these files from `loopy.yml` so this is done once, centrally.
+These templates target [gh-aw v1.4.8](https://github.com/github/gh-aw/releases/tag/v1.4.8). Compile after changing a source or shared prompt. Review changes to actions and secret references before committing the generated files. Listen and Report run on their schedules. Dispatch Propose and Prove manually.

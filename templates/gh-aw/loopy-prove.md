@@ -6,21 +6,26 @@ on:
     inputs:
       proposal:
         description: "Proposal issue number"
+        type: number
         required: true
 permissions:
   contents: read
   issues: read
 engine: claude
+concurrency:
+  job-discriminator: ${{ github.event.inputs.proposal }}
 timeout-minutes: 20
 network:
   allowed: [defaults, python, node]   # package registries only
 tools:
+  github:
+    toolsets: [issues]
   edit:
-  # Your evaluator and test commands, plus read-only helpers. Add an interpreter (python3:*, node:*)
+  # Your evaluator and test commands, plus read-only helpers. Add an interpreter (python3:*, bun:*)
   # if changes need scripting; Decide re-scores in its own job, so this list is not the safety net.
-  bash: ["npm test:*", "npm run:*", "python -m:*", "node .loopy/evaluators/:*", "grep:*", "sed -n:*", "cat:*", "git diff:*", "git status:*", "git log:*"]
+  bash: ["bun test:*", "bun run:*", "python -m:*", "bun .loopy/evaluators/perf.js:*", "grep:*", "sed -n:*", "cat:*", "git diff:*", "git status:*", "git log:*"]
 imports:
-  - .loopy/shared/rules.md
+  - shared/loopy-rules.md
 safe-outputs:
   create-pull-request:
     title-prefix: "[loopy] "

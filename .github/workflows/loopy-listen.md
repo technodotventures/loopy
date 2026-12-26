@@ -2,7 +2,7 @@
 # Loopy stage 1: Listen + triage.
 on:
   schedule:
-    - cron: "17 21 * * 0"        # weekly, Monday 08:17 Sydney, at the start of each cycle. New issues wait for the next run
+    - cron: "17 21 * * 0"        # Monday morning in Sydney
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,5 +30,3 @@ safe-outputs:
 ---
 
 Follow `.loopy/stages/listen.md`.
-
-Triggered by: ${{ github.event_name }}. If this run came from an issue, triage only issue #${{ github.event.issue.number }}, and only if it carries the `loopy:request` label. Respect `budget.per_user` in `loopy.yml` for its author.

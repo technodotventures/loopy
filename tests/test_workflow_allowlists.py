@@ -5,14 +5,16 @@ only that exact command, so `python3 x.py --explain` is refused and the stage ca
 its evaluator. Entries need the `:*` suffix. Found when Prove for proposal #13 was
 refused every command it tried.
 """
+
 import glob
 import os
 import re
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-FILES = glob.glob(os.path.join(ROOT, ".github/workflows/loopy-*.md")) + \
-    glob.glob(os.path.join(ROOT, "templates/gh-aw/loopy-*.md"))
+FILES = glob.glob(os.path.join(ROOT, ".github/workflows/loopy-*.md")) + glob.glob(
+    os.path.join(ROOT, "templates/gh-aw/loopy-*.md")
+)
 
 
 class AllowlistTest(unittest.TestCase):
@@ -22,7 +24,7 @@ class AllowlistTest(unittest.TestCase):
     def test_bash_entries_take_arguments(self):
         for path in FILES:
             with open(path) as f:
-                m = re.search(r"^  bash: \[(.*?)\]", f.read(), re.S | re.M)
+                m = re.search(r"^  bash: \[(.*?)\]", f.read(), re.DOTALL | re.MULTILINE)
             if not m:
                 continue
             for entry in re.findall(r'"([^"]+)"', m.group(1)):

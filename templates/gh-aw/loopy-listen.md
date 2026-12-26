@@ -17,10 +17,10 @@ tools:
   github:
     toolsets: [issues]
 imports:
-  - .loopy/shared/rules.md
+  - shared/loopy-rules.md
 safe-outputs:
   add-labels:
-    allowed: ["loopy:signal", "loopy:needs-human", "loopy:source/requests", "loopy:source/feedback", "loopy:source/research", "loopy:source/market"]
+    allowed: ["loopy:signal", "loopy:needs-human", "loopy:source/requests"]
   add-comment:
     max: 20
   create-issue:
