@@ -12,17 +12,15 @@ Usage:
 import argparse
 import datetime
 import json
-import os
 import subprocess
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from loopylib import last_json_line, load_manifest  # noqa: E402
+from loopylib import last_json_line, load_manifest
 
 
 def run_one(cmd, cwd, timeout):
     try:
-        p = subprocess.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+        p = subprocess.run(cmd, shell=True, cwd=cwd, capture_output=True, text=True, timeout=timeout, check=False)
     except subprocess.TimeoutExpired:
         return {"pass": False, "error": "timeout"}
     out = last_json_line(p.stdout)
@@ -42,7 +40,7 @@ def git(args, cwd):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--manifest", required=True)
     ap.add_argument("--base", required=True, help="Checkout of the current version")
     ap.add_argument("--head", required=True, help="Checkout of the candidate")
@@ -83,7 +81,7 @@ def main(argv=None):
         "evaluator_results": results,
         "usage": usage,
         "status": "done",
-        "at": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+        "at": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
     }
     print(json.dumps(exp, indent=2))
     return 0

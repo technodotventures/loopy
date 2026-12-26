@@ -47,7 +47,7 @@ Copy [`templates/loopy.yml`](templates/loopy.yml) to the project root and fill i
 Then validate it from a clone of this repo:
 
 ```bash
-pip install pyyaml jsonschema
+python -m pip install -r tools/requirements.txt
 python tools/validate.py path/to/loopy.yml
 ```
 
@@ -55,7 +55,7 @@ python tools/validate.py path/to/loopy.yml
 
 Copy [`templates/dot-loopy/`](templates/dot-loopy/) to `.loopy/` in the project. It holds an empty ledger, a lessons file, the shared rules every stage follows, and the stage prompts in `.loopy/stages/`.
 
-Then copy `tools/decide.py`, `tools/evaluate.py` and `tools/loopylib.py` from this repo into `.loopy/tools/`. The decide workflow runs them, and they are always frozen.
+Copy this repo’s `tools/` and `schema/` directories into `.loopy/tools/` and `.loopy/schema/`. Both are frozen. Install the Python dependencies with `python -m pip install -r .loopy/tools/requirements.txt` in a Python 3.12+ virtual environment.
 
 ### 4. Add the runner
 

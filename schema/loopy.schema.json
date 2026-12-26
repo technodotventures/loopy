@@ -17,13 +17,13 @@
       ]
     },
     "usd": { "type": "number", "exclusiveMinimum": 0 },
-    "globs": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+    "globs": { "type": "array", "items": { "type": "string", "pattern": "\\S" }, "uniqueItems": true },
     "adapterRef": {
       "type": "object",
       "required": ["adapter"],
       "properties": {
         "id": { "$ref": "#/$defs/id" },
-        "adapter": { "type": "string", "minLength": 1 },
+        "adapter": { "type": "string", "pattern": "\\S" },
         "enabled": { "type": "boolean", "default": true },
         "with": { "type": "object" }
       },
@@ -57,7 +57,7 @@
         "approvers": {
           "description": "Who may change funding, budget, gates and evaluators. Code owners, a team handle, or a governance adapter for pooled loops.",
           "oneOf": [
-            { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+            { "type": "array", "items": { "type": "string", "pattern": "\\S" }, "minItems": 1, "uniqueItems": true },
             { "$ref": "#/$defs/adapterRef" }
           ]
         },
@@ -120,6 +120,7 @@
         "per_user": {
           "type": "object",
           "description": "Rate limit for community-triggered runs",
+          "required": ["requests_per_day"],
           "additionalProperties": false,
           "properties": { "requests_per_day": { "type": "integer", "minimum": 1 } }
         },
@@ -165,8 +166,8 @@
         "additionalProperties": false,
         "properties": {
           "id": { "$ref": "#/$defs/id" },
-          "run": { "type": "string", "minLength": 1, "description": "Command that prints {\"metric\", \"value\", \"pass\"} as JSON" },
-          "metric": { "type": "string" },
+          "run": { "type": "string", "pattern": "\\S", "description": "Command that prints {\"metric\", \"value\", \"pass\"} as JSON" },
+          "metric": { "type": "string", "pattern": "\\S" },
           "direction": { "enum": ["up", "down"], "default": "up" },
           "tolerance": { "type": "number", "minimum": 0, "description": "Largest allowed regression, in metric units" },
           "required": { "type": "boolean", "default": false },
@@ -217,7 +218,7 @@
       "required": ["adapter"],
       "additionalProperties": false,
       "properties": {
-        "adapter": { "type": "string", "examples": ["local", "gh-aw", "claude-code", "codex"] },
+        "adapter": { "type": "string", "pattern": "\\S", "examples": ["local", "gh-aw", "claude-code", "codex"] },
         "engine": { "type": "string" },
         "version": { "type": "string", "description": "Pin a runner version" },
         "network": {

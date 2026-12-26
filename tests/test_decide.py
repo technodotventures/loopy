@@ -8,8 +8,8 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
-from decide import decide  # noqa: E402
-from loopylib import glob_to_regex, parse_tokens  # noqa: E402
+from decide import decide
+from loopylib import glob_to_regex, parse_tokens
 
 MANIFEST = {
     "budget": {"per_experiment": {"tokens": "300k", "minutes": 20}},
@@ -199,7 +199,7 @@ class Validator(unittest.TestCase):
             f.write(text)
         try:
             return subprocess.run([sys.executable, os.path.join(ROOT, "tools", "validate.py"), f.name],
-                                  capture_output=True, text=True)
+                                  capture_output=True, text=True, check=False)
         finally:
             os.unlink(f.name)
 
@@ -208,13 +208,13 @@ class Validator(unittest.TestCase):
                           if f.endswith(".yml"))
         for p in ["templates/loopy.yml", *examples]:
             r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "validate.py"), os.path.join(ROOT, p)],
-                               capture_output=True, text=True)
+                               capture_output=True, text=True, check=False)
             self.assertEqual(r.returncode, 0, r.stdout)
 
     def test_sealed_primary_rejected(self):
         with open(os.path.join(ROOT, "examples", "minimal.yml")) as f:
             t = f.read()
-        t = t.replace("gates: { primary: speed }", "gates: { primary: speed }").replace(
+        t = t.replace(
             "    metric: seconds\n    direction: down", "    metric: seconds\n    direction: down\n    sealed: true")
         r = self.run_validate(t)
         self.assertEqual(r.returncode, 1)
@@ -236,6 +236,22 @@ class Validator(unittest.TestCase):
         t = t.replace("gates: { primary: speed }", "gates:\n  primary: speed\n  pareto: { cost: tests }")
         r = self.run_validate(t)
         self.assertEqual(r.returncode, 1)
+
+    def test_invalid_manifest_values_are_rejected(self):
+        with open(os.path.join(ROOT, "examples", "minimal.yml")) as f:
+            text = f.read()
+        for old, new in [
+            ("project: tiny-lib", "project: tiny-lib\nproject: another"),
+            ("mode: manual", "mode: manual, timezone: Nowhere/Invalid"),
+            ("200k", "1.0005k"),
+            ("usd: 5", "usd: .inf"),
+            ("required: true", "required: true\n    sealed: true"),
+            ("run: python -m unittest", "run: '   '"),
+        ]:
+            with self.subTest(new=new):
+                result = self.run_validate(text.replace(old, new))
+                self.assertEqual(result.returncode, 1, result.stdout)
+                self.assertEqual(result.stderr, "")
 
     def test_unknown_key_rejected(self):
         with open(os.path.join(ROOT, "examples", "minimal.yml")) as f:

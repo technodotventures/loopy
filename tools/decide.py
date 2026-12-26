@@ -12,11 +12,9 @@ Prints the Decision record as JSON. Exit code: 0 keep, 1 revert, 2 needs-human, 
 import argparse
 import datetime
 import json
-import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from loopylib import ALWAYS_FROZEN, load_manifest, matches_any, parse_tokens  # noqa: E402
+from loopylib import ALWAYS_FROZEN, load_manifest, matches_any, parse_tokens
 
 VERSION = "loopy-decide/0.1.1"
 EXIT = {"keep": 0, "revert": 1, "needs-human": 2}
@@ -67,7 +65,7 @@ def decide(manifest, exp, now=None):
             "verdict": v,
             "gate_trace": trace,
             "decided_by": VERSION,
-            "at": now or datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+            "at": now or datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
         }
 
     paths = exp.get("paths", [])
@@ -77,7 +75,7 @@ def decide(manifest, exp, now=None):
     gates = manifest.get("gates", {})
 
     # 1. Frozen paths untouched (and nothing outside editable).
-    frozen = list(targets.get("frozen", [])) + ALWAYS_FROZEN
+    frozen = (*targets.get("frozen", []), *ALWAYS_FROZEN)
     hit = [p for p in paths if matches_any(p, frozen)]
     outside = [p for p in paths if not matches_any(p, targets.get("editable", []))]
     if not gate("frozen", not hit and not outside,
@@ -153,7 +151,7 @@ def decide(manifest, exp, now=None):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--manifest", required=True)
     ap.add_argument("--experiment", required=True, help="Experiment record as JSON")
     ap.add_argument("--out", help="Append the decision to this ledger file")
