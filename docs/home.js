@@ -19,6 +19,7 @@ for (const ticks of document.querySelectorAll(".ticks")) {
 const status = element("copy-status");
 const manualCopy = document.querySelector("dialog");
 const snippet = document.querySelector("textarea");
+let copyRequest = 0;
 for (const button of document.querySelectorAll("button[data-copy]")) {
   if (!(button instanceof HTMLButtonElement)) continue;
   const label = button.querySelector("em") ?? button;
@@ -26,26 +27,25 @@ for (const button of document.querySelectorAll("button[data-copy]")) {
   let reset = 0;
   button.addEventListener("click", async () => {
     const text = button.dataset.copy;
-    if (!text || button.disabled) return;
-    button.disabled = true;
+    if (!text) return;
+    const request = ++copyRequest;
     clearTimeout(reset);
     status.textContent = "";
     label.textContent = original;
     try {
       await navigator.clipboard.writeText(text);
+      if (request !== copyRequest) return;
       label.textContent = "Copied";
       status.textContent = "Copied to clipboard";
       reset = window.setTimeout(() => {
         label.textContent = original;
-        status.textContent = "";
+        if (request === copyRequest) status.textContent = "";
       }, 1400);
     } catch {
-      if (!manualCopy || !snippet) return;
+      if (request !== copyRequest || !manualCopy || !snippet) return;
       snippet.value = text;
       manualCopy.showModal();
       snippet.select();
-    } finally {
-      button.disabled = false;
     }
   });
 }
