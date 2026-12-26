@@ -1,8 +1,4 @@
-# Loopy stage 4: Decide. Plain GitHub Actions. No agent, no model calls, no secrets.
-# Re-runs the evaluators from the base branch's loopy.yml on the candidate and the
-# current version, then applies the gates with .loopy/tools/decide.py.
 name: loopy-decide
-
 on:
   pull_request:
     types: [opened, synchronize, ready_for_review, labeled]
@@ -14,58 +10,81 @@ concurrency:
   group: loopy-decide-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
+env:
+  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+  HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+
 jobs:
-  # Job 1 runs the candidate's code, so it gets a read-only token and no secrets.
   score:
-    if: startsWith(github.head_ref, 'loopy/') && contains(github.event.pull_request.labels.*.name, 'loopy:experiment')
+    if: >-
+      startsWith(github.head_ref, 'loopy/') &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      contains(github.event.pull_request.labels.*.name, 'loopy:experiment')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
       contents: read
+      actions: read
     steps:
-      - name: Check out the current version
-        uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ env.BASE_SHA }}
           path: base
           fetch-depth: 0
           persist-credentials: false
-
-      - name: Check out the candidate
-        uses: actions/checkout@v4
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          python-version: "3.15"
+      - run: python -m pip install -r base/.loopy/tools/requirements.txt
+      - name: Read Prove usage before checking out the candidate
+        id: prove
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python base/.loopy/tools/gh_usage.py > usage.json
+          echo "usage=$(cat usage.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.HEAD_SHA }}
           path: head
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: actions/setup-python@v5
+      # Install dependencies from the trusted base only.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: hashFiles('base/bun.lock') != ''
         with:
-          python-version: "3.12"
-
-      # Lighthouse (the lighthouse evaluator) needs Node >= 22.19; Chrome is already on the runner.
-      - uses: actions/setup-node@v4
+          node-version: "26"
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        if: hashFiles('base/bun.lock') != ''
         with:
-          node-version: "22"
-
-      - name: Install tool dependencies
-        run: pip install pyyaml jsonschema
+          bun-version-file: base/package.json
+      - name: Use identical Bun packages for both checkouts
+        if: hashFiles('base/bun.lock') != ''
+        working-directory: base
+        run: |
+          bun install --frozen-lockfile
+          ln -s "$PWD/node_modules" ../head/node_modules
 
       - name: Score both versions
+        env:
+          PROPOSAL: ${{ github.head_ref }}
         run: |
           python base/.loopy/tools/evaluate.py \
-            --manifest base/loopy.yml --base base --head head \
-            --id "exp-pr${{ github.event.pull_request.number }}-${{ github.run_attempt }}" \
-            --cycle 0 --proposal "${{ github.head_ref }}" > exp.json
-          cat exp.json
-
-      - uses: actions/upload-artifact@v4
+            --manifest base/loopy.yml --base base --head head --usage usage.json \
+            --id "exp-pr${{ github.event.number }}-${{ github.run_id }}-${{ github.run_attempt }}" \
+            --proposal "${PROPOSAL#loopy/}" > exp.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: loopy-experiment
           path: exp.json
+          if-no-files-found: error
+    outputs:
+      usage: ${{ steps.prove.outputs.usage }}
 
-  # Job 2 never runs candidate code. It works out the diff itself from git, so a
-  # candidate can't hide a frozen path, then applies the gates and labels the PR.
+  # This job runs only base code. Fetch the candidate commit without checking it out.
   verdict:
     needs: score
     runs-on: ubuntu-latest
@@ -74,59 +93,66 @@ jobs:
       pull-requests: write
       issues: write
     steps:
-      - name: Check out the current version (tools and manifest only)
-        uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
+          ref: ${{ env.BASE_SHA }}
           fetch-depth: 0
-          persist-credentials: false
-
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: "3.12"
-
-      - run: pip install pyyaml
-
-      - uses: actions/download-artifact@v4
+          python-version: "3.15"
+      - run: python -m pip install -r .loopy/tools/requirements.txt
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: loopy-experiment
-
+          path: ${{ runner.temp }}/experiment
       - name: Decide
+        env:
+          USAGE: ${{ needs.score.outputs.usage }}
         run: |
-          git fetch --no-tags origin "${{ github.event.pull_request.head.sha }}"
-          git diff --name-only "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}" > paths.txt
-          python - <<'PY'
-          import json
-          e = json.load(open("exp.json"))
-          e["paths"] = [p for p in open("paths.txt").read().splitlines() if p]
-          e["commit"] = "${{ github.event.pull_request.head.sha }}"
-          json.dump(e, open("exp.json", "w"), indent=2)
-          PY
-          set +e
-          python .loopy/tools/decide.py --manifest loopy.yml --experiment exp.json > decision.json
-          code=$?
-          set -e
+          git fetch --no-tags origin "$HEAD_SHA"
+          code=0
+          python .loopy/tools/decide.py --manifest loopy.yml \
+            --experiment "$RUNNER_TEMP/experiment/exp.json" --commits "$BASE_SHA" "$HEAD_SHA" \
+            --runner-usage "$USAGE" > decision.json || code=$?
           cat decision.json
-          [ "$code" -le 2 ] || { echo "decide failed"; exit 1; }
+          test "$code" -le 2
 
-      - name: Record the verdict on the PR
-        uses: actions/github-script@v7
+      - name: Record the verdict on the current PR revision
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
-            const fs = require('fs');
-            const d = JSON.parse(fs.readFileSync('decision.json', 'utf8'));
-            const v = d.verdict;
-            if (!['keep', 'revert', 'needs-human'].includes(v)) throw new Error(`bad verdict ${v}`);
-            const pr = context.payload.pull_request.number;
-            const rows = d.gate_trace.map(g => `| ${g.gate} | ${g.ok ? 'pass' : '**fail**'} | ${String(g.detail).replace(/\|/g, '\\|')} |`).join('\n');
-            const body = `### Loopy decide: \`${v}\`\n\n| Gate | Result | Detail |\n| --- | --- | --- |\n${rows}\n\n<sub>${d.decided_by}. Deterministic: no agent made this call.</sub>`;
-            for (const l of ['loopy:keep', 'loopy:revert', 'loopy:needs-human']) {
-              if (l !== `loopy:${v}`) {
-                try { await github.rest.issues.removeLabel({ ...context.repo, issue_number: pr, name: l }); } catch (e) {}
+            const {readFileSync} = require('node:fs');
+            const decision = JSON.parse(readFileSync('decision.json', 'utf8'));
+            const verdicts = ['keep', 'revert', 'needs-human'];
+            if (!verdicts.includes(decision.verdict)) throw new Error('Invalid verdict');
+            const pull = {...context.repo, pull_number: context.issue.number};
+            const {data: current} = await github.rest.pulls.get(pull);
+            const labels = current.labels.map(label => label.name);
+            if (current.state !== 'open' || current.head.sha !== process.env.HEAD_SHA ||
+                current.base.sha !== process.env.BASE_SHA || !labels.includes('loopy:experiment')) {
+              core.notice('Skipping stale verdict');
+              return;
+            }
+            const issue = {...context.repo, issue_number: current.number};
+            const name = 'loopy:' + decision.verdict;
+            for (const old of verdicts.map(value => 'loopy:' + value)) {
+              if (old !== name && labels.includes(old)) {
+                await github.rest.issues.removeLabel({...issue, name: old});
               }
             }
-            await github.rest.issues.addLabels({ ...context.repo, issue_number: pr, labels: [`loopy:${v}`] });
-            await github.rest.issues.createComment({ ...context.repo, issue_number: pr, body });
-            if (v === 'revert') {
-              await github.rest.pulls.update({ ...context.repo, pull_number: pr, state: 'closed' });
+            await github.rest.issues.addLabels({...issue, labels: [name]});
+            const rows = decision.gate_trace.map(({gate, ok, detail}) =>
+              [gate, ok ? 'pass' : 'fail', detail].join(' | '));
+            const body = [
+              '### Loopy decide · ' + decision.verdict,
+              'Commit ' + current.head.sha,
+              '',
+              '~~~text',
+              ...rows.map(row => row.replaceAll('~', '∼').replace(/[\r\n]/g, ' ').slice(0, 4000)),
+              '~~~',
+              decision.decided_by
+            ].join('\n');
+            await github.rest.issues.createComment({...issue, body});
+            if (decision.verdict === 'revert') {
+              await github.rest.pulls.update({...pull, state: 'closed'});
             }

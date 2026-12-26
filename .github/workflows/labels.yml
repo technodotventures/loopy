@@ -1,26 +1,29 @@
 name: labels
-# Creates or updates the Loopy labels from templates/labels.yml.
-# Runs when that file changes, or by hand from the Actions tab.
 on:
   push:
     branches: [main]
     paths: [templates/labels.yml, .github/workflows/labels.yml]
   workflow_dispatch:
 permissions:
+  contents: read
   issues: write
 jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
       - name: Create or update labels
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          python3 - <<'PY'
-          import json, subprocess, yaml
-          for l in yaml.safe_load(open("templates/labels.yml")):
-              subprocess.run(["gh", "label", "create", l["name"], "--color", l["color"],
-                              "--description", l.get("description", ""), "--force"], check=True)
-              print("ok", l["name"])
-          PY
+          bun - <<'JS'
+            import labels from "./templates/labels.yml";
+            for (const {name, color, description} of labels) {
+              await Bun.$`gh label create ${name} --color ${color} --description ${description} --force`;
+            }
+          JS

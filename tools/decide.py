@@ -182,6 +182,7 @@ def main(argv=None):
         metavar=("BASE", "HEAD"),
         help="Verify the scored commits and recompute paths from this trusted checkout",
     )
+    ap.add_argument("--runner-usage", help="Trusted minimum usage as a JSON object")
     a = ap.parse_args(argv)
     try:
         manifest = load_manifest(a.manifest)
@@ -192,6 +193,11 @@ def main(argv=None):
             if exp.get("base_commit") != base or exp["commit"] != head:
                 raise ValueError("experiment does not match the requested commits")
             exp["paths"] = changed_paths(base, head, Path.cwd())
+        if a.runner_usage is not None:
+            trusted = parse_json(a.runner_usage)
+            for key in ("tokens", "minutes"):
+                if key not in trusted or exp["usage"][key] < trusted[key]:
+                    raise ValueError(f"experiment understates runner {key}")
         decision = decide(manifest, exp)
         validate(decision, "records/decision")
         if a.out:
