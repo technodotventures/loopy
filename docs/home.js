@@ -145,6 +145,7 @@ function draw() {
 for (let i = 0; i < 40; i++) experiment();
 draw();
 const toggle = element("toggle-cycle");
+let manuallyPaused = false;
 let paused = reducedMotion.matches;
 let timer = 0;
 function syncPlayback() {
@@ -160,10 +161,11 @@ function syncPlayback() {
 }
 toggle.addEventListener("click", () => {
   paused = !paused;
+  manuallyPaused = paused;
   syncPlayback();
 });
 reducedMotion.addEventListener("change", () => {
-  paused = reducedMotion.matches;
+  paused = manuallyPaused || reducedMotion.matches;
   syncPlayback();
 });
 document.addEventListener("visibilitychange", syncPlayback);
