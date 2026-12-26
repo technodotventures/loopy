@@ -142,6 +142,8 @@ def evaluate(args):
         "status": "done",
         "at": timestamp(),
     }
+    if args.pr is not None:
+        exp["pr"] = args.pr
     validate(exp, "records/experiment")
     if args.timeout <= 0:
         raise ValueError("timeout must be positive")
@@ -163,6 +165,7 @@ def main(argv=None):
     parser.add_argument("--id", required=True)
     parser.add_argument("--cycle", type=int, help="Cycle number (defaults to the manifest clock)")
     parser.add_argument("--proposal", required=True)
+    parser.add_argument("--pr", help="URL of the experiment pull request")
     parser.add_argument("--usage", type=Path, help="Runner JSON with tokens, minutes, usd and pool")
     parser.add_argument("--timeout", type=int, default=3600, help="Per-command time limit in seconds")
     try:

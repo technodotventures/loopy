@@ -13,6 +13,7 @@ TOOLS = os.path.join(ROOT, "tools")
 
 sys.path.insert(0, TOOLS)
 from evaluate import cycle_number, run_one
+from loopylib import validate
 
 MANIFEST = """loopy: "0.1"
 project: demo
@@ -122,7 +123,12 @@ class EndToEnd(unittest.TestCase):
 
     def test_improvement_kept(self):
         self.change("src/value.txt", "2.0")
-        exp, d, code = self.run_loop()
+        url = "https://github.com/owner/demo/pull/42"
+        exp, d, code = self.run_loop("--pr", url)
+        self.assertEqual(exp["pr"], url)
+        for key, invalid in (("pr", "loopy/prop-1"), ("at", "2026-02-31T12:00:00Z")):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, key):
+                validate({**exp, key: invalid}, "records/experiment")
         self.assertEqual(exp["paths"], ["src/value.txt"])
         self.assertEqual(
             exp["evaluator_results"]["score"],
