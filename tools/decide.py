@@ -12,6 +12,7 @@ Prints the Decision record as JSON. Exit code: 0 keep, 1 revert, 2 needs-human, 
 
 import argparse
 import json
+import subprocess
 import sys
 from decimal import Decimal
 from pathlib import Path
@@ -19,11 +20,12 @@ from pathlib import Path
 from loopylib import (
     PARETO,
     blocked_paths,
+    budget_errors,
+    changed_paths,
     finite,
     load_manifest,
     matches_any,
     parse_json,
-    parse_tokens,
     timestamp,
     validate,
 )
@@ -111,16 +113,7 @@ def decide(manifest, exp, now=None):
         return verdict("revert")
 
     # 2. Budget respected.
-    cap = manifest["budget"]["per_experiment"]
-    use = exp.get("usage", {})
-    over = []
-    for unit, maximum in cap.items():
-        value = use.get(unit)
-        limit = parse_tokens(maximum) if unit == "tokens" else maximum
-        if not finite(value) or value < 0 or (unit == "tokens" and type(value) is not int):
-            over.append(f"missing or invalid {unit}")
-        elif value > limit:
-            over.append(f"{unit} {value} > {maximum}")
+    over = budget_errors(manifest["budget"]["per_experiment"], exp.get("usage", {}))
     if exp.get("status") != "done":
         over.append(f"status {exp.get('status')}")
     if not gate("budget", not over, "; ".join(over) or "within per_experiment"):
@@ -183,17 +176,28 @@ def main(argv=None):
     ap.add_argument("--manifest", required=True)
     ap.add_argument("--experiment", required=True, help="Experiment record as JSON")
     ap.add_argument("--out", help="Append the decision to this ledger file")
+    ap.add_argument(
+        "--commits",
+        nargs=2,
+        metavar=("BASE", "HEAD"),
+        help="Verify the scored commits and recompute paths from this trusted checkout",
+    )
     a = ap.parse_args(argv)
     try:
         manifest = load_manifest(a.manifest)
         exp = parse_json(Path(a.experiment).read_text(encoding="utf-8"))
         validate(exp, "records/experiment")
+        if a.commits:
+            base, head = a.commits
+            if exp.get("base_commit") != base or exp["commit"] != head:
+                raise ValueError("experiment does not match the requested commits")
+            exp["paths"] = changed_paths(base, head, Path.cwd())
         decision = decide(manifest, exp)
         validate(decision, "records/decision")
         if a.out:
             with open(a.out, "a", encoding="utf-8") as ledger:
                 ledger.write(json.dumps(decision, separators=(",", ":")) + "\n")
-    except (OSError, TypeError, ValueError, RecursionError) as exc:
+    except (OSError, subprocess.SubprocessError, TypeError, ValueError, RecursionError) as exc:
         print(json.dumps({"error": str(exc)}), file=sys.stderr)
         return 3
     print(json.dumps(decision, indent=2))

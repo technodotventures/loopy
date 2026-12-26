@@ -5,9 +5,14 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import datetime
+from pathlib import Path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOLS = os.path.join(ROOT, "tools")
+
+sys.path.insert(0, TOOLS)
+from evaluate import cycle_number, run_one
 
 MANIFEST = """loopy: "0.1"
 project: demo
@@ -25,8 +30,7 @@ evaluators:
   - id: score
     run: python .loopy/evaluators/score.py
     metric: score
-evaluators_end: null
-""".replace("evaluators_end: null\n", "") + """gates: { primary: score }
+gates: { primary: score }
 runner: { adapter: local }
 """
 
@@ -66,26 +70,90 @@ class EndToEnd(unittest.TestCase):
             f.write(text)
         git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qam", "try", cwd=self.head)
 
-    def run_loop(self):
-        ev = subprocess.run([sys.executable, os.path.join(TOOLS, "evaluate.py"), "--manifest",
-                             os.path.join(self.base, "loopy.yml"), "--base", self.base, "--head", self.head,
-                             "--id", "exp-1", "--cycle", "1", "--proposal", "prop-1"],
-                            capture_output=True, text=True, check=True)
+    def run_loop(self, *extra):
+        ev = subprocess.run(
+            [
+                sys.executable,
+                os.path.join(TOOLS, "evaluate.py"),
+                "--manifest",
+                os.path.join(self.base, "loopy.yml"),
+                "--base",
+                self.base,
+                "--head",
+                self.head,
+                "--id",
+                "exp-1",
+                "--cycle",
+                "1",
+                "--proposal",
+                "prop-1",
+                *extra,
+            ],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
         exp = json.loads(ev.stdout)
         p = os.path.join(self.d, "exp.json")
         with open(p, "w") as f:
             json.dump(exp, f)
-        dc = subprocess.run([sys.executable, os.path.join(TOOLS, "decide.py"), "--manifest",
-                             os.path.join(self.base, "loopy.yml"), "--experiment", p],
-                            capture_output=True, text=True)
+        dc = subprocess.run(
+            [
+                sys.executable,
+                os.path.join(TOOLS, "decide.py"),
+                "--manifest",
+                os.path.join(self.base, "loopy.yml"),
+                "--experiment",
+                p,
+                "--commits",
+                exp["base_commit"],
+                exp["commit"],
+                "--out",
+                os.path.join(self.d, "ledger"),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+            cwd=self.head,
+        )
+        self.assertIn(dc.returncode, [0, 1, 2], dc.stderr)
+        self.assertEqual(json.loads(Path(self.d, "ledger").read_text()), json.loads(dc.stdout))
         return exp, json.loads(dc.stdout), dc.returncode
 
     def test_improvement_kept(self):
         self.change("src/value.txt", "2.0")
         exp, d, code = self.run_loop()
         self.assertEqual(exp["paths"], ["src/value.txt"])
-        self.assertEqual(exp["evaluator_results"]["score"], {"pass": True, "metric": "score", "value": 2.0, "baseline": 1.0})
+        self.assertEqual(
+            exp["evaluator_results"]["score"],
+            {"pass": True, "metric": "score", "value": 2.0, "baseline": 1.0},
+        )
         self.assertEqual((d["verdict"], code), ("keep", 0))
+
+    def test_rename_preserves_both_paths(self):
+        git("mv", ".loopy/evaluators/score.py", "src/café test.py", cwd=self.head)
+        self.change("src/value.txt", "3.0")
+        exp, decision, code = self.run_loop()
+        self.assertIn(".loopy/evaluators/score.py", exp["paths"])
+        self.assertIn("src/café test.py", exp["paths"])
+        self.assertEqual(exp["evaluator_results"], {})
+        self.assertEqual((decision["verdict"], code), ("revert", 1))
+
+    def test_over_budget_does_not_start_a_command(self):
+        self.change("src/value.txt", "2.0")
+        usage = Path(self.d, "usage.json")
+        usage.write_text('{"tokens":100001,"minutes":0}')
+        exp, decision, code = self.run_loop("--usage", str(usage))
+        self.assertEqual(exp["status"], "over_budget")
+        self.assertEqual(exp["evaluator_results"], {})
+        self.assertEqual((decision["verdict"], code), ("revert", 1))
+
+    def test_invalid_baseline_never_wins(self):
+        self.change("src/value.txt", "2.0")
+        Path(self.base, "src/value.txt").write_text("NaN")
+        exp, decision, code = self.run_loop()
+        self.assertFalse(exp["evaluator_results"]["score"]["pass"])
+        self.assertEqual((decision["verdict"], code), ("revert", 1))
 
     def test_worse_reverted(self):
         self.change("src/value.txt", "0.5")
@@ -97,6 +165,31 @@ class EndToEnd(unittest.TestCase):
         _, d, code = self.run_loop()
         self.assertEqual((d["verdict"], code), ("revert", 1))
         self.assertEqual(d["gate_trace"][0]["gate"], "frozen")
+
+
+class Measurements(unittest.TestCase):
+    def test_invalid_output_fails(self):
+        for output in [
+            '{"pass":"false"}',
+            '{"pass":false,"pass":true}',
+            '{"pass":true,"value":true}',
+            '{"pass":true,"value":1e400}',
+            '{"pass":true}\n{broken',
+        ]:
+            with self.subTest(output=output):
+                self.assertFalse(run_one(f"printf '%s' '{output}'", ROOT, 3)["pass"])
+        self.assertTrue(run_one("echo complete", ROOT, 3)["pass"])
+        self.assertFalse(run_one("echo '{\"pass\":true}'; exit 2", ROOT, 3)["pass"])
+
+    def test_timeout(self):
+        self.assertEqual(run_one("sleep 10", ROOT, 0.05)["error"], "timeout")
+
+    def test_local_cycle_rollover_at_dst_boundary(self):
+        cadence = {"start": "2026-10-04", "every": "1d", "timezone": "Australia/Sydney"}
+        self.assertEqual(cycle_number(cadence, datetime.fromisoformat("2026-10-04T12:59:59Z")), 1)
+        self.assertEqual(cycle_number(cadence, datetime.fromisoformat("2026-10-04T13:00:00Z")), 2)
+        with self.assertRaises(ValueError):
+            cycle_number(cadence, datetime.fromisoformat("2026-10-01T13:00:00Z"))
 
 
 if __name__ == "__main__":

@@ -3,6 +3,7 @@
 import json
 import math
 import re
+import subprocess
 from datetime import UTC, datetime
 from fractions import Fraction
 from functools import cache, lru_cache
@@ -200,12 +201,23 @@ def blocked_paths(paths: list[str], targets: dict) -> str:
     return ""
 
 
-def last_json_line(text):
-    for line in reversed(text.strip().splitlines()):
-        line = line.strip()
-        if line.startswith("{"):
-            try:
-                return json.loads(line)
-            except json.JSONDecodeError:
-                continue
-    return None
+def changed_paths(base: str, head: str, checkout: Path) -> list[str]:
+    """NUL separators preserve exact names. A move must check both the old and new paths."""
+    if not all(re.fullmatch("[0-9a-f]{40}|[0-9a-f]{64}", sha) for sha in (base, head)):
+        raise ValueError("expected full commit hashes")
+    output = subprocess.check_output(
+        ["git", "diff", "--no-renames", "--name-only", "-z", f"{base}...{head}", "--"], cwd=checkout
+    )
+    return output.decode().split("\0")[:-1]
+
+
+def budget_errors(cap: dict, use: dict) -> list[str]:
+    over = []
+    for unit, maximum in cap.items():
+        value = use.get(unit)
+        limit = parse_tokens(maximum) if unit == "tokens" else maximum
+        if not finite(value) or value < 0 or (unit == "tokens" and type(value) is not int):
+            over.append(f"missing or invalid {unit}")
+        elif value > limit:
+            over.append(f"{unit} {value} > {maximum}")
+    return over

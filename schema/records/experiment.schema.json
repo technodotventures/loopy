@@ -9,9 +9,9 @@
     "type": { "const": "experiment" },
     "id": { "type": "string", "pattern": "^exp-[A-Za-z0-9._-]+$" },
     "cycle": { "type": "integer", "minimum": 1 },
-    "proposal": { "type": "string" },
-    "commit": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" },
-    "base_commit": { "type": "string", "pattern": "^[0-9a-f]{7,40}$" },
+    "proposal": { "type": "string", "minLength": 1 },
+    "commit": { "type": "string", "pattern": "^[0-9a-f]{7,64}$" },
+    "base_commit": { "type": "string", "pattern": "^[0-9a-f]{7,64}$" },
     "pr": { "type": "string", "format": "uri" },
     "paths": { "type": "array", "items": { "type": "string" }, "description": "Every path in the diff" },
     "evaluator_results": {
