@@ -1,4 +1,5 @@
 """Tests for the evaluator that scores loopy.systems (.loopy/evaluators/site_score.py)."""
+
 import json
 import os
 import shutil
@@ -6,20 +7,21 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from pathlib import Path
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCORER = os.path.join(REPO, ".loopy", "evaluators", "site_score.py")
 
 
 def run(cwd, *args):
-    p = subprocess.run([sys.executable, SCORER, *args], cwd=cwd, capture_output=True, text=True)
+    p = subprocess.run([sys.executable, SCORER, *args], cwd=cwd, capture_output=True, text=True, check=False)
     return json.loads(p.stdout.strip().splitlines()[-1]), p.returncode
 
 
 class SiteScore(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
-        for f in ("SPEC.md", "README.md", "AGENTS.md"):
+        for f in ("SPEC.md", "README.md", "AGENTS.md", "loopy.yml"):
             shutil.copy(os.path.join(REPO, f), self.tmp)
         for d in ("docs", "examples", "brand"):
             shutil.copytree(os.path.join(REPO, d), os.path.join(self.tmp, d))
@@ -63,6 +65,44 @@ class SiteScore(unittest.TestCase):
             f.write("example.com\n")
         bad, _ = run(self.tmp, "--structure")
         self.assertFalse(bad["pass"])
+
+    def test_missing_inputs_report_a_failed_check(self):
+        for name in ("CNAME", "brand/index.html", "index.html"):
+            Path(self.tmp, "docs", name).unlink()
+            result, code = run(self.tmp, "--structure")
+            self.assertFalse(result["pass"])
+            self.assertEqual(code, 1)
+
+    def test_duplicate_and_unclosed_elements_fail_structure(self):
+        self.edit("</body>", '<div id="spec"><p>unfinished')
+        result, code = run(self.tmp, "--structure")
+        self.assertGreaterEqual(result["value"], 2)
+        self.assertEqual(code, 1)
+
+    def test_css_contrast_is_checked_in_both_themes(self):
+        style = Path(self.tmp, "docs/common.css")
+        original = style.read_text()
+        for color, background in [("#6A5A77", "#EFEAF4"), ("#A493AF", "#1B1320")]:
+            style.write_text(original.replace(color, background))
+            result, _ = run(self.tmp, "--category", "a11y")
+            self.assertLess(result["value"], 100)
+
+    def test_local_links_resolve_from_their_own_file(self):
+        self.edit('href="favicon.svg"', 'href="/favicon.svg?rev=2"')
+        style = Path(self.tmp, "docs/common.css")
+        style.write_text(style.read_text() + ".test{background:url(techno-ventures.png)}")
+        result, _ = run(self.tmp, "--category", "links")
+        self.assertEqual(result["value"], 100)
+        for name in ("home.js", "techno-ventures.png", "brand/replay.js"):
+            Path(self.tmp, "docs", name).unlink()
+            after, _ = run(self.tmp, "--category", "links")
+            self.assertLess(after["value"], result["value"])
+            result = after
+
+    def test_hidden_ancestor_does_not_earn_fidelity(self):
+        self.edit('<table class="adapters">', '<table style="DISPLAY: NONE" class="adapters">')
+        result, _ = run(self.tmp, "--category", "fidelity")
+        self.assertLess(result["value"], 100)
 
     def test_weight_reports_bytes(self):
         w, _ = run(self.tmp, "--weight")
