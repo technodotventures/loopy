@@ -182,6 +182,21 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(exp["evaluator_results"], {})
         self.assertEqual((decision["verdict"], code), ("revert", 1))
 
+    def test_exhausting_the_clock_does_not_start_a_command(self):
+        self.change("src/value.txt", "2.0")
+        usage = self.root / "usage.json"
+        usage.write_text('{"tokens":1,"minutes":5}')
+        exp, decision, code = self.run_loop("--usage", usage)
+        self.assertEqual(exp["status"], "over_budget")
+        self.assertFalse(exp["evaluator_results"])
+        self.assertEqual((decision["verdict"], code), ("revert", 1))
+
+    def test_malformed_candidate_preserves_the_failure_reason(self):
+        self.change("src/value.txt", "NaN")
+        exp, decision, code = self.run_loop()
+        self.assertEqual(exp["evaluator_results"]["score"]["error"], "invalid JSON result")
+        self.assertEqual((decision["verdict"], code), ("revert", 1))
+
     def test_live_measurements_require_an_explicit_metric(self):
         self.update_base(".loopy/evaluators/score.py", SCORE.replace('"metric": "score", ', ""))
         self.change("src/value.txt", "2.0")
@@ -255,8 +270,19 @@ class Measurements(unittest.TestCase):
         self.assertTrue(run_one("echo complete", ROOT, 3)["pass"])
         self.assertFalse(run_one("echo '{\"pass\":true}'; exit 2", ROOT, 3)["pass"])
 
+    def test_logs_and_json_may_span_multiple_reads(self):
+        command = """python -c 'import json
+print("log" * 1_000_000)
+print("  " + json.dumps({"metric":"score","details":"x"*200_000,"value":3,"pass":True}))
+print("    ")'"""
+        self.assertEqual(run_one(command, ROOT, 3), {"pass": True, "metric": "score", "value": 3})
+        self.assertFalse(run_one("printf '{\"pass\":false}\\n \t\\n'", ROOT, 3)["pass"])
+        self.assertTrue(run_one("printf '{\"pass\":false}\\nfinished'", ROOT, 3)["pass"])
+
     def test_timeout(self):
-        self.assertEqual(run_one("sleep 10", ROOT, 0.05)["error"], "timeout")
+        for command in ("sleep 10", "exec 1>&-; sleep 10", "while true; do echo busy; done"):
+            with self.subTest(command=command):
+                self.assertEqual(run_one(command, ROOT, 0.05)["error"], "timeout")
 
     def test_local_cycle_rollover_at_dst_boundary(self):
         cadence = {"start": "2026-10-04", "every": "1d", "timezone": "Australia/Sydney"}

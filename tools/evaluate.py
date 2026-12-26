@@ -4,10 +4,12 @@
 import argparse
 import json
 import os
+import selectors
 import signal
 import subprocess
 import sys
 import time
+from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -24,6 +26,34 @@ from loopylib import (
 )
 
 
+def last_result(process: subprocess.Popen, timeout: float) -> bytes:
+    """Drain logs while keeping only the last nonempty line and a possible partial JSON result."""
+    assert process.stdout is not None
+    deadline = time.monotonic() + timeout
+    last, line = bytearray(), bytearray()
+    with selectors.DefaultSelector() as selector:
+        selector.register(process.stdout, selectors.EVENT_READ)
+        while True:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0 or not selector.select(remaining):
+                raise subprocess.TimeoutExpired(process.args, timeout)
+            chunk = os.read(process.stdout.fileno(), 65536)
+            if not chunk:
+                break
+            for i, part in enumerate(chunk.split(b"\n")):
+                if i and line:
+                    last, line = line, bytearray()
+                if not line:
+                    part = part.lstrip()
+                # A non-JSON line represents an exit-status check, however long it gets.
+                if not line and part and not part.startswith(b"{"):
+                    line.append(part[0])
+                elif not line or line.startswith(b"{"):
+                    line.extend(part)
+    process.wait(timeout=deadline - time.monotonic())
+    return bytes(line or last).strip()
+
+
 def run_one(cmd: str, cwd: str | Path, timeout: float) -> dict:
     """A plain check can exit with a status. A measurement must end in a JSON object."""
     if timeout <= 0:
@@ -32,17 +62,14 @@ def run_one(cmd: str, cwd: str | Path, timeout: float) -> dict:
         cmd, shell=True, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, start_new_session=True
     ) as process:
         try:
-            stdout, _ = process.communicate(timeout=timeout)
+            last = last_result(process, timeout)
         except subprocess.TimeoutExpired:
             # Killing just the command shell can leave the actual benchmark running.
-            try:
+            with suppress(ProcessLookupError):
                 os.killpg(process.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
             return {"pass": False, "error": "timeout"}
 
     passed = process.returncode == 0
-    last = stdout.rstrip().rpartition(b"\n")[2].strip()
     if not last.startswith(b"{"):
         return {"pass": passed}
     try:
@@ -73,7 +100,7 @@ def cycle_number(cadence: dict, now: datetime) -> int:
     count, unit = int(every[:-1]), every[-1]
     if unit == "h":
         elapsed = now.astimezone(UTC) - start.astimezone(UTC)
-        index = elapsed // timedelta(hours=count)
+        index = (elapsed // timedelta(hours=1)) // count
     else:
         days = (now.astimezone(zone).date() - start.date()).days
         index = days // (count * (7 if unit == "w" else 1))
@@ -111,25 +138,28 @@ def score(manifest, experiment, base, head, timeout):
             measured = name in (primary, cost) or "metric" in ev or "tolerance" in ev
             if is_base and not measured:
                 continue
-            result = run_one(ev["run"], checkout, min(timeout, deadline - time.monotonic()))
-            if result.get("error") == "timeout":
-                experiment["status"] = "timeout"
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                experiment["status"] = "over_budget"
                 return
-            if measured and (
-                "value" not in result
-                or "metric" not in result
-                or ev.get("metric", result["metric"]) != result["metric"]
-            ):
-                result = {"pass": False, "error": "missing or mismatched measurement"}
+            result = run_one(ev["run"], checkout, min(timeout, remaining))
+            if result.get("error") == "timeout":
+                experiment["status"] = "timeout" if timeout < remaining else "over_budget"
+                return
+            if measured and "error" not in result:
+                metric = result.get("metric")
+                if not metric or "value" not in result or ev.get("metric", metric) != metric:
+                    result = {"pass": False, "error": "missing or mismatched measurement"}
             if is_base:
                 baselines[name] = result
                 continue
-            if measured:
+            if measured and "error" not in result:
                 baseline = baselines[name]
                 if baseline["pass"] and baseline.get("metric") == result.get("metric"):
                     result["baseline"] = baseline["value"]
                 else:
-                    result.update({"pass": False, "error": "invalid baseline or metric mismatch"})
+                    reason = baseline.get("error", "failed check or metric mismatch")
+                    result.update({"pass": False, "error": f"invalid baseline: {reason}"})
             experiment["evaluator_results"][name] = result
 
 
@@ -165,6 +195,8 @@ def evaluate(args):
         started = time.monotonic()
         score(manifest, exp, args.base, args.head, args.timeout)
         usage["minutes"] += (time.monotonic() - started) / 60
+        if exp["status"] == "done" and budget_errors(manifest["budget"]["per_experiment"], usage):
+            exp["status"] = "over_budget"
         if clean_commit(args.base) != base_sha or clean_commit(args.head) != head_sha:
             raise ValueError("checkout revision changed during scoring")
     validate(exp, "records/experiment")
