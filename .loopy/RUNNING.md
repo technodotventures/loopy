@@ -1,39 +1,58 @@
 # Running this loop
 
-This loop improves **loopy.systems**, the site in `docs/`. It runs on GitHub Agentic Workflows; see `loopy.yml`.
+This loop improves [loopy.systems](https://loopy.systems), the site in `docs/`. [The manifest](../loopy.yml) sets the schedule and gates.
 
 | When | What runs |
 | --- | --- |
-| Monday morning, Sydney time | `loopy-listen`: triages new issues into signals |
-| By hand, or after listen | `loopy-propose`: turns the best signals into up to 2 proposals |
-| Once per picked proposal | `loopy-prove`: one draft PR on a `loopy/` branch, labelled `loopy:experiment` |
-| On every experiment PR | `loopy-decide`: plain code re-scores base and candidate and labels the PR `keep`, `revert` or `needs-human` |
-| Sunday night, Sydney time | `loopy-report`: cycle report and lessons, as a PR |
+| Monday morning in Sydney | Listen triages issues into signals. |
+| Manual dispatch after Listen | Propose picks up to two proposals. |
+| One manual dispatch per picked issue | Prove opens a draft PR on a `loopy/prop-<issue>` branch with the `loopy:experiment` label. |
+| On a labelled experiment PR from this repository | Decide checks usage and changed files, scores both revisions and labels the PR. |
+| Sunday evening in Sydney | Report proposes the cycle report and lessons in a PR. |
 
-## Score the site yourself
+Keep the proposal ID at the start of the issue title after `[proposal]` and the gh-aw execution marker in the PR description. Decide uses them to identify the proposal and retrieve the Prove run’s token counts and elapsed minutes. The `loopy-experiment` and `loopy-decision` artifacts contain the records for human review and inclusion in the append-only ledger.
 
-```bash
-python3 .loopy/evaluators/site_score.py --explain     # primary, 0-100, and every failing check
-python3 .loopy/evaluators/site_score.py --weight      # gzipped bytes of docs/index.html
-python3 .loopy/evaluators/site_score.py --structure   # must pass
-python3 .loopy/evaluators/site_score.py --category a11y   # one category; none may drop
-python3 .loopy/evaluators/lighthouse.py               # needs Node >= 22.19 and Chrome (CHROME_PATH on a Mac)
-python3 -m unittest tests.test_site_cheats            # known cheats must still get the right verdict
-```
+## Score the site
 
-The decide job runs all of these. A change is kept only if the score rises, no category
-falls, Lighthouse stays at 90+ and does not drop, and the gain is under 5 points; a bigger
-gain, or any change under `docs/brand/`, waits for a person.
-
-## Run a cycle by hand with any coding agent
-
-Point the agent at `.loopy/stages/` in order: listen, propose, prove. For each experiment branch, score it and let code decide:
+Follow [the development setup](../CONTRIBUTING.md#send-a-pull-request) first. Install Chrome for Lighthouse. Set `CHROME_PATH` if Chrome is in a custom location.
 
 ```bash
-git worktree add /tmp/base main && git worktree add /tmp/head loopy/<proposal>
-python3 .loopy/tools/evaluate.py --manifest loopy.yml --base /tmp/base --head /tmp/head \
-  --id exp-<cycle>-<n> --cycle <cycle> --proposal <proposal> > exp.json
-python3 .loopy/tools/decide.py --manifest loopy.yml --experiment exp.json --out .loopy/ledger.jsonl
+python .loopy/evaluators/site_score.py --explain
+python .loopy/evaluators/site_score.py --weight
+python .loopy/evaluators/site_score.py --structure
+python .loopy/evaluators/site_score.py --category a11y
+python .loopy/evaluators/lighthouse.py
+python -m unittest discover -s tests -p test_site_cheats.py
 ```
 
-Then follow `.loopy/stages/report.md`. Never skip decide, and never decide yourself.
+A candidate must gain more than 0.1 points on the 100-point scale. Fidelity, links, accessibility and metadata may never drop. Gzipped homepage HTML may grow by at most 1,024 bytes. Each Lighthouse score must reach 90 and the six-score average must hold or improve. Structure and repository checks must pass. A gain above 5 points or a change under `docs/brand/` requires human review. Merging always takes a person.
+
+## Evaluate a local experiment
+
+When a human requests a cycle, follow [Listen](stages/listen.md), [Propose](stages/propose.md) and [Prove](stages/prove.md) in order. For each committed candidate, start on the trusted main checkout with the virtual environment active. Set `branch`, `proposal`, a unique `experiment` ID beginning with `exp-`, and `usage` pointing to the runner’s JSON file containing `tokens` and `minutes`. Include `pool` and `usd` when available. The evaluator adds scoring time and derives the cycle from the Sydney calendar.
+
+```bash
+(
+  set -eu
+  scratch=$(mktemp -d)
+  echo "Records directory $scratch"
+  git worktree add --detach "$scratch/base" main
+  git worktree add --detach "$scratch/head" "$branch"
+  (cd "$scratch/base" && bun install --frozen-lockfile)
+  ln -s "$scratch/base/node_modules" "$scratch/head/node_modules"
+  python .loopy/tools/evaluate.py --manifest loopy.yml \
+    --base "$scratch/base" --head "$scratch/head" --usage "$usage" \
+    --id "$experiment" --proposal "$proposal" > "$scratch/experiment.json"
+  code=0
+  python .loopy/tools/decide.py --manifest loopy.yml \
+    --experiment "$scratch/experiment.json" --commits \
+    "$(git -C "$scratch/base" rev-parse HEAD)" "$(git -C "$scratch/head" rev-parse HEAD)" \
+    > "$scratch/decision.json" || code=$?
+  git worktree remove "$scratch/head"
+  git worktree remove "$scratch/base"
+  if [ "$code" -gt 2 ]; then exit "$code"; fi
+  cat "$scratch/decision.json"
+)
+```
+
+Decide exits with 0 for `keep`, 1 for `revert`, 2 for `needs-human` and 3 for invalid input. Review the two valid records and append each as a single JSON line to `.loopy/ledger.jsonl`, experiment first. Follow [Report](stages/report.md) after the last experiment. Always use the verdict from Decide.

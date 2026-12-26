@@ -14,7 +14,7 @@ Reference workflows for running a Loopy loop on [GitHub Agentic Workflows](https
 
 1. Copy the four workflow sources, `loopy-decide.yml` and `shared/` into `.github/workflows/`. Install the tools and schemas as described in [AGENTS.md](../../AGENTS.md).
 2. Match the schedules to `cadence` in `loopy.yml`, the Prove timeout to `budget.per_experiment.minutes`, and each command allowlist to your actual evaluators. Configure the score job to install your project’s dependencies from the trusted base. For a manual cadence, pass the cycle number explicitly with `--cycle`.
-3. Run `gh aw compile` and commit the `.md` sources and the generated `.lock.yml` files together.
+3. Run `gh aw compile` and commit the `.md` sources and the generated `.lock.yml` files together. Include `.github/aw/actions-lock.json` when the compiler creates or updates it.
 4. Create the labels in [labels.yml](../labels.yml). Add a source label to the list and Listen allowlist for each extra source.
 5. Add your engine's secret (for example `ANTHROPIC_API_KEY` for `engine: claude`) in the repo settings.
 6. Protect the default branch and require Code Owner review for frozen paths.
@@ -22,3 +22,9 @@ Reference workflows for running a Loopy loop on [GitHub Agentic Workflows](https
 ## Compiler
 
 These templates target [gh-aw v1.4.8](https://github.com/github/gh-aw/releases/tag/v1.4.8). Compile after changing a source or shared prompt. Review changes to actions and secret references before committing the generated files. Listen and Report run on their schedules. Dispatch Propose and Prove manually.
+
+## Experiment records
+
+Dispatch Prove on the default branch with the proposal issue number. Keep the issue title in the form `[proposal] prop-2-1: short description`. Decide uses the issue number in the branch name to recover the proposal ID. Keep the gh-aw execution marker in the draft PR description so Decide can check the run and its usage artifact. The token total includes input, output, cache reads and cache writes. If you cap dollars per experiment, supply verified dollar usage from your runner too.
+
+Decide publishes `loopy-experiment` and `loopy-decision` artifacts. Review them together and append the records to the ledger in that order, one JSON object per line.
