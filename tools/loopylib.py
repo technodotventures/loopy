@@ -202,12 +202,20 @@ def blocked_paths(paths: list[str], targets: dict) -> str:
     return ""
 
 
-def changed_paths(base: str, head: str, checkout: Path) -> list[str]:
+def changed_paths(base: str, head: str, checkout: Path, manifest: str | Path) -> list[str]:
     """NUL separators preserve exact names. A move must check both the old and new paths."""
     if not all(re.fullmatch("[0-9a-f]{40}|[0-9a-f]{64}", sha) for sha in (base, head)):
         raise ValueError("expected full commit hashes")
+    # A three-dot diff can conceal changes to the scorer made after a branch split.
+    ancestor = subprocess.run(["git", "merge-base", "--is-ancestor", base, head], cwd=checkout, check=False)
+    if ancestor.returncode:
+        raise ValueError("candidate must include the selected base commit before scoring")
+    committed = subprocess.check_output(["git", "show", f"{base}:loopy.yml"], cwd=checkout, text=True)
+    if committed != Path(manifest).read_text(encoding="utf-8"):
+        raise ValueError("manifest does not match loopy.yml at the selected base commit")
     output = subprocess.check_output(
-        ["git", "diff", "--no-renames", "--name-only", "-z", f"{base}...{head}", "--"], cwd=checkout
+        ["git", "diff", "--no-renames", "--ignore-submodules=none", "--name-only", "-z", base, head, "--"],
+        cwd=checkout,
     )
     return output.decode().split("\0")[:-1]
 

@@ -198,7 +198,7 @@ def main(argv=None):
             base, head = a.commits
             if exp.get("base_commit") != base or exp["commit"] != head:
                 raise ValueError("experiment does not match the requested commits")
-            exp["paths"] = changed_paths(base, head, Path.cwd())
+            exp["paths"] = changed_paths(base, head, Path.cwd(), a.manifest)
         if a.runner_usage is not None:
             trusted = parse_json(a.runner_usage)
             for key in ("tokens", "minutes"):

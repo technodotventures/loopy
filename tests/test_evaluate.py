@@ -71,6 +71,13 @@ class EndToEnd(unittest.TestCase):
             f.write(text)
         git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qam", "try", cwd=self.head)
 
+    def update_base(self, path, text, *, sync=True):
+        Path(self.base, path).write_text(text)
+        git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qam", "baseline", cwd=self.base)
+        git("fetch", "-q", "origin", cwd=self.head)
+        if sync:
+            git("merge", "--ff-only", "origin/main", cwd=self.head)
+
     def run_loop(self, *extra):
         ev = subprocess.run(
             [
@@ -177,19 +184,51 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual((decision["verdict"], code), ("revert", 1))
 
     def test_live_measurements_require_an_explicit_metric(self):
+        self.update_base(".loopy/evaluators/score.py", SCORE.replace('"metric": "score", ', ""))
         self.change("src/value.txt", "2.0")
-        for root in (self.base, self.head):
-            Path(root, ".loopy/evaluators/score.py").write_text(SCORE.replace('"metric": "score", ', ""))
         record, decision, code = self.run_loop()
         self.assertFalse(record["evaluator_results"]["score"]["pass"])
         self.assertEqual((decision["verdict"], code), ("revert", 1))
 
     def test_invalid_baseline_never_wins(self):
+        self.update_base("src/value.txt", "NaN")
         self.change("src/value.txt", "2.0")
-        Path(self.base, "src/value.txt").write_text("NaN")
         exp, decision, code = self.run_loop()
         self.assertFalse(exp["evaluator_results"]["score"]["pass"])
         self.assertEqual((decision["verdict"], code), ("revert", 1))
+
+    def assert_invalid_checkout(self, message, *args):
+        with self.assertRaises(subprocess.CalledProcessError) as failure:
+            self.run_loop(*args)
+        self.assertEqual(failure.exception.returncode, 3)
+        self.assertIn(message, json.loads(failure.exception.stderr)["error"])
+        self.assertFalse(Path(self.d, "ledger").exists())
+
+    def test_uncommitted_files_do_not_influence_a_verdict(self):
+        self.change("src/value.txt", "0")
+        Path(self.head, "src/value.txt").write_text("5")
+        self.assert_invalid_checkout("clean checkout")
+        git("add", "src/value.txt", cwd=self.head)
+        self.assert_invalid_checkout("clean checkout")
+        git("restore", "--source=HEAD", "--staged", "--worktree", "src/value.txt", cwd=self.head)
+        Path(self.base, "extra").touch()
+        self.assert_invalid_checkout("clean checkout")
+
+    def test_older_scorer_cannot_compete_against_newer_base(self):
+        self.change("src/value.txt", "2")
+        self.update_base(".loopy/evaluators/score.py", SCORE + "# changed baseline", sync=False)
+        self.assert_invalid_checkout("must include the selected base")
+
+    def test_manifest_must_match_selected_base(self):
+        self.change("src/value.txt", "2")
+        other = Path(self.d, "alternative.yml")
+        other.write_text(MANIFEST.replace("100k", "120k"))
+        self.assert_invalid_checkout("manifest does not match", "--manifest", str(other))
+
+    def test_scoring_may_not_modify_source(self):
+        self.update_base(".loopy/evaluators/score.py", SCORE + 'open("src/value.txt", "w").close()')
+        self.change("src/value.txt", "2")
+        self.assert_invalid_checkout("clean checkout")
 
     def test_worse_reverted(self):
         self.change("src/value.txt", "0.5")

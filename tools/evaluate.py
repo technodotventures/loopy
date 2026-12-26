@@ -82,8 +82,20 @@ def cycle_number(cadence: dict, now: datetime) -> int:
     return index + 1
 
 
-def commit(checkout: Path) -> str:
-    return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=checkout, text=True).strip()
+def clean_commit(checkout: Path) -> str:
+    root, sha = subprocess.check_output(
+        ["git", "rev-parse", "--show-toplevel", "HEAD"], cwd=checkout, text=True
+    ).splitlines()
+    if not checkout.samefile(root):
+        raise ValueError(f"expected a repository root: {checkout}")
+    changes = subprocess.check_output(
+        ["git", "status", "--porcelain=v1", "--ignore-submodules=none", "--untracked-files=normal"],
+        cwd=checkout,
+    )
+    if changes:
+        first = changes.splitlines()[0].decode(errors="replace")
+        raise ValueError(f"expected a clean checkout at {checkout}: {first}")
+    return sha
 
 
 def score(manifest, experiment, base, head, timeout):
@@ -123,7 +135,7 @@ def score(manifest, experiment, base, head, timeout):
 
 def evaluate(args):
     manifest = load_manifest(args.manifest)
-    base_sha, head_sha = commit(args.base), commit(args.head)
+    base_sha, head_sha = clean_commit(args.base), clean_commit(args.head)
     usage: dict = (
         parse_json(args.usage.read_text(encoding="utf-8")) if args.usage else {"tokens": 0, "minutes": 0}
     )
@@ -136,7 +148,7 @@ def evaluate(args):
         "proposal": args.proposal,
         "commit": head_sha,
         "base_commit": base_sha,
-        "paths": changed_paths(base_sha, head_sha, args.head),
+        "paths": changed_paths(base_sha, head_sha, args.head, args.manifest),
         "evaluator_results": {},
         "usage": usage,
         "status": "done",
@@ -153,6 +165,8 @@ def evaluate(args):
         started = time.monotonic()
         score(manifest, exp, args.base, args.head, args.timeout)
         usage["minutes"] += (time.monotonic() - started) / 60
+        if clean_commit(args.base) != base_sha or clean_commit(args.head) != head_sha:
+            raise ValueError("checkout revision changed during scoring")
     validate(exp, "records/experiment")
     return exp
 

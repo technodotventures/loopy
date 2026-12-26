@@ -29,7 +29,7 @@ A candidate must gain more than 0.1 points on the 100-point scale. Fidelity, lin
 
 ## Evaluate a local experiment
 
-When a human requests a cycle, follow [Listen](stages/listen.md), [Propose](stages/propose.md) and [Prove](stages/prove.md) in order. For each committed candidate, start on the trusted main checkout with the virtual environment active. Set `branch`, `proposal`, a unique `experiment` ID beginning with `exp-`, and `usage` pointing to the runner’s JSON file containing `tokens` and `minutes`. Include `pool` and `usd` when available. The evaluator adds scoring time and derives the cycle from the Sydney calendar.
+When a human requests a cycle, follow [Listen](stages/listen.md), [Propose](stages/propose.md) and [Prove](stages/prove.md) in order. Use a candidate that includes the current main commit. Start on the trusted main checkout with the virtual environment active. Both detached checkouts must stay clean during scoring. Write any temporary evaluator output outside them or in ignored directories. Set `branch`, `proposal`, a unique `experiment` ID beginning with `exp-`, and `usage` pointing to the runner’s JSON file containing `tokens` and `minutes`. Include `pool` and `usd` when available. The evaluator adds scoring time and derives the cycle from the Sydney calendar.
 
 ```bash
 (

@@ -27,4 +27,6 @@ These templates target [gh-aw v1.4.8](https://github.com/github/gh-aw/releases/t
 
 Dispatch Prove on the default branch with the proposal issue number. Keep the issue title in the form `[proposal] prop-2-1: short description`. Decide uses the issue number in the branch name to recover the proposal ID. Keep the gh-aw execution marker in the draft PR description so Decide can check the run and its usage artifact. The token total includes input, output, cache reads and cache writes. If you cap dollars per experiment, supply verified dollar usage from your runner too.
 
+Update a stale experiment branch with the current base before scoring. Decide verifies the committed manifest and requires clean checkouts. Ignore Python caches and generated build files in Git. For Bun projects use a `node_modules` ignore pattern that covers both the directory and the dependency link used in CI.
+
 Decide publishes `loopy-experiment` and `loopy-decision` artifacts. Review them together and append the records to the ledger in that order, one JSON object per line.
