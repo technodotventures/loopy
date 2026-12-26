@@ -104,6 +104,24 @@ class SiteScore(unittest.TestCase):
         result, _ = run(self.tmp, "--category", "fidelity")
         self.assertLess(result["value"], 100)
 
+    def test_links_to_missing_sections_on_another_page(self):
+        self.edit("</main>", '<a href="./brand/#replay">Replay</a></main>')
+        self.assertEqual(run(self.tmp, "--category", "links")[0]["value"], 100)
+        self.edit("./brand/#replay", "./brand/#absent")
+        self.assertLess(run(self.tmp, "--category", "links")[0]["value"], 100)
+
+    def test_aria_hidden_content_cannot_name_a_button(self):
+        self.edit("</main>", '<button><span aria-hidden="true">Text</span></button></main>')
+        self.assertLess(run(self.tmp, "--category", "a11y")[0]["value"], 100)
+
+    def test_external_script_motion_is_checked(self):
+        page = Path(self.tmp, "docs/brand/index.html")
+        page.write_text(page.read_text().replace("prefers-reduced-motion", "unknown"))
+        self.assertEqual(run(self.tmp, "--category", "a11y")[0]["value"], 100)
+        script = page.with_name("replay.js")
+        script.write_text(script.read_text().replace("prefers-reduced-motion", "unknown"))
+        self.assertLess(run(self.tmp, "--category", "a11y")[0]["value"], 100)
+
     def test_weight_reports_bytes(self):
         w, _ = run(self.tmp, "--weight")
         self.assertEqual(w["metric"], "index_gzip_bytes")

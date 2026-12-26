@@ -29,7 +29,6 @@ This file is frozen. Agents can read it; only the approvers in loopy.yml can cha
 
 import argparse
 import gzip
-import html
 import json
 import re
 import sys
@@ -100,29 +99,35 @@ OPTIONAL_END = {"html", "head", "body", "p", "li", "dt", "dd", "tr", "td", "th",
 
 
 class Node:
-    __slots__ = ("attrs", "children", "invisible", "parent", "tag", "text")
+    __slots__ = ("attrs", "content", "invisible", "parent", "tag")
 
     def __init__(self, tag, attrs, parent):
         self.tag = tag
         self.attrs = {key: value or "" for key, value in attrs}
         self.parent = parent
         self.invisible = False
-        self.children, self.text = [], []
+        self.content = []
+
+    @property
+    def children(self):
+        return (child for child in self.content if isinstance(child, Node))
 
     def walk(self):
         yield self
         for c in self.children:
             yield from c.walk()
 
-    def inner_text(self):
+    def inner_text(self, accessible=False):
         """Text a visitor can see. Text hidden with `hidden`, <template>, an inline
         style or a page class that hides it never counts, so it can't pad a score."""
-        if self.invisible:
+        if self.invisible or (accessible and self.attrs.get("aria-hidden") == "true"):
             return ""
-        out = list(self.text)
-        for c in self.children:
-            if c.tag not in ("head", "script", "style", "template"):
-                out.append(c.inner_text())
+        out = []
+        for item in self.content:
+            if isinstance(item, str):
+                out.append(item)
+            elif item.tag not in ("head", "script", "style", "template"):
+                out.append(item.inner_text(accessible))
         return " ".join(t for t in out if t)
 
 
@@ -167,18 +172,19 @@ class Tree(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.root = Node("#root", [], None)
         self.css = ""
+        self.scripts = []
         self.assets = []
         self.cur = self.root
         self.errors = []
 
     def handle_starttag(self, tag, attrs):
         n = Node(tag, attrs, self.cur)
-        self.cur.children.append(n)
+        self.cur.content.append(n)
         if tag not in VOID:
             self.cur = n
 
     def handle_startendtag(self, tag, attrs):
-        self.cur.children.append(Node(tag, attrs, self.cur))
+        self.cur.content.append(Node(tag, attrs, self.cur))
 
     def handle_endtag(self, tag):
         if tag in VOID:
@@ -195,7 +201,7 @@ class Tree(HTMLParser):
 
     def handle_data(self, data):
         if data.strip():
-            self.cur.text.append(data.strip())
+            self.cur.content.append(data.strip())
 
 
 def parse(src, page):
@@ -224,7 +230,11 @@ def parse(src, page):
                 tree.errors.append(f"empty or duplicate id {key!r}")
             ids.add(key)
         if node.tag == "style":
-            add_style("\n".join(node.text), page)
+            add_style(node.inner_text(), page)
+        if node.tag == "script" and node.attrs.get("src"):
+            script = local_file(page, node.attrs["src"])
+            if script and script.suffix in {".js", ".mjs"}:
+                tree.scripts.append(read(script))
         if node.tag == "link" and node.attrs.get("rel") == "stylesheet":
             href = node.attrs.get("href")
             path = local_file(page, href) if href else None
@@ -238,7 +248,7 @@ def parse(src, page):
 
 
 def norm(s):
-    return re.sub(r"\s+", " ", html.unescape(s)).strip().lower()
+    return re.sub(r"\s+", " ", s).strip().lower()
 
 
 def by_id(tree, i):
@@ -371,7 +381,7 @@ def check_fidelity(c, tree, facts, projects):
     )
 
     v = facts["version"]
-    stale = sorted(set(re.findall(r"\bv(\d+\.\d+)\b", text)) - {v, "0.2", "0.3", "0.4"})
+    stale = sorted(set(re.findall(r"\bv(\d+\.\d+)\b", text)) - {v})
     c.add(
         "fidelity",
         "spec-version",
@@ -411,7 +421,16 @@ def check_links(c, page, tree):
     c.add(
         "links", f"{page}: repo links", 1 - len(bad) / max(1, len(repo)), f"not in repo: {bad}" if bad else ""
     )
-    bad = [url for origin, url in local if not local_file(origin, url)]
+    bad = []
+    for origin, url in local:
+        target = local_file(origin, url)
+        fragment = unquote(urlsplit(url).fragment)
+        if not target:
+            bad.append(url)
+        elif fragment and target.suffix == ".html":
+            destination = parse(read(target), target)
+            if by_id(destination, fragment) is None:
+                bad.append(url)
     c.add(
         "links", f"{page}: local links", 1 - len(bad) / max(1, len(local)), f"missing: {bad}" if bad else ""
     )
@@ -426,14 +445,17 @@ def hidden(n):
 
 
 def accessible_name(n):
-    if n.attrs.get("aria-label", "").strip() or n.attrs.get("title", "").strip():
-        return norm(n.attrs.get("aria-label") or n.attrs.get("title"))
+    for attr in ("aria-label", "title"):
+        if label := norm(n.attrs.get(attr, "")):
+            return label
     for k in n.walk():
+        if hidden(k) or k.invisible:
+            continue
         if k.tag == "img" and k.attrs.get("alt", "").strip():
             return norm(k.attrs["alt"])
         if k.tag == "svg" and k.attrs.get("aria-label"):
             return norm(k.attrs["aria-label"])
-    return norm(n.inner_text())
+    return norm(n.inner_text(accessible=True))
 
 
 def luminance(hexc):
@@ -552,8 +574,9 @@ def check_a11y(c, page, src, tree):
         f"below AA 4.5: {low}" if low else "",
     )
 
-    rm = "prefers-reduced-motion" in src + tree.css
-    anim = bool(re.search(r"@keyframes|animation\s*:|setInterval", src))
+    sources = "\n".join([src, tree.css, *tree.scripts])
+    rm = "prefers-reduced-motion" in sources
+    anim = bool(re.search(r"@keyframes|animation\s*:|setInterval|\.animate\(", sources))
     c.add(
         "a11y",
         f"{page}: reduced motion",
@@ -564,7 +587,7 @@ def check_a11y(c, page, src, tree):
 
 def check_meta(c, page, tree):
     nodes = list(tree.root.walk())
-    title = next((norm(n.inner_text()) for n in nodes if n.tag == "title"), "")
+    title = next((norm(n.inner_text()) for n in nodes if n.tag == "title" and n.parent.tag == "head"), "")
     c.add(
         "meta",
         f"{page}: title",
