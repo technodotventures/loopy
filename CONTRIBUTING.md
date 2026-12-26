@@ -20,7 +20,7 @@ bun install --frozen-lockfile
 bun run check
 ```
 
-The check runs Ruff, Oxlint, Pyright, TypeScript, manifest validation and the Python and Bun tests. For website changes, also run `python .loopy/evaluators/lighthouse.py` with Chrome installed. See [the local run instructions](.loopy/RUNNING.md).
+The check runs Ruff, Oxlint, Pyright, TypeScript, manifest validation and the Python and Bun tests. CI also runs `bun run test:browser` against both pages in Chrome. For website changes, run the browser tests and `python .loopy/evaluators/lighthouse.py` locally. See [the local run instructions](.loopy/RUNNING.md).
 
 ## What stays human
 

@@ -24,3 +24,4 @@ jobs:
       - run: python -m pip install -r requirements-dev.txt
       - run: bun install --frozen-lockfile
       - run: bun run check
+      - run: bun run test:browser

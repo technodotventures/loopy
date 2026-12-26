@@ -20,6 +20,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+from contextlib import contextmanager
 from pathlib import Path
 
 LIGHTHOUSE = Path("node_modules/.bin/lighthouse").absolute()
@@ -49,14 +50,23 @@ def audit(url, out):
     return {c: round(100 * (report["categories"][c]["score"] or 0)) for c in CATEGORIES}
 
 
-def main():
+@contextmanager
+def serve_docs():
     handler = functools.partial(Quiet, directory="docs")
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
-    threading.Thread(target=server.serve_forever, daemon=True).start()
-    base = f"http://127.0.0.1:{server.server_address[1]}"
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        thread = threading.Thread(target=server.serve_forever)
+        thread.start()
+        try:
+            yield f"http://127.0.0.1:{server.server_address[1]}"
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+def main():
     scores = {}
     try:
-        with tempfile.TemporaryDirectory() as tmp:
+        with serve_docs() as base, tempfile.TemporaryDirectory() as tmp:
             for i, page in enumerate(PAGES):
                 for c, s in audit(base + page, Path(tmp) / f"{i}.json").items():
                     scores[f"{page} {c}"] = s
@@ -64,9 +74,6 @@ def main():
         print(f"lighthouse failed: {e}", file=sys.stderr)
         print(json.dumps({"metric": "lighthouse", "pass": False}))
         return 1
-    finally:
-        server.shutdown()
-        server.server_close()
     low = min(scores.values())
     for k, s in sorted(scores.items()):
         print(f"{s:4d}  {k}" + ("  << below floor" if s < FLOOR else ""), file=sys.stderr)

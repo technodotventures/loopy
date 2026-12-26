@@ -11,5 +11,5 @@
     "moduleDetection": "force",
     "types": ["bun"]
   },
-  "include": ["docs/**/*.js", "tests/**/*.ts", "tools/**/*.mts"]
+  "include": ["docs/**/*.js", "tests/**/*.ts", "tests/**/*.mts", "tools/**/*.mts"]
 }

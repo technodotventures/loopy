@@ -14,13 +14,14 @@ Keep the proposal ID at the start of the issue title after `[proposal]` and the 
 
 ## Score the site
 
-Follow [the development setup](../CONTRIBUTING.md#send-a-pull-request) first. Install Chrome for Lighthouse. Set `CHROME_PATH` if Chrome is in a custom location.
+Follow [the development setup](../CONTRIBUTING.md#send-a-pull-request) first. Install Chrome for the browser tests and Lighthouse. Set `CHROME_PATH` if Chrome is in a custom location.
 
 ```bash
 python .loopy/evaluators/site_score.py --explain
 python .loopy/evaluators/site_score.py --weight
 python .loopy/evaluators/site_score.py --structure
 python .loopy/evaluators/site_score.py --category a11y
+bun run test:browser
 python .loopy/evaluators/lighthouse.py
 python -m unittest discover -s tests -p test_site_cheats.py
 ```
