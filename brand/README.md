@@ -45,7 +45,7 @@ The wordmark is "loopy" in lower case, drawn as a single plotter line, with the 
 | Paper | `#EFEAF4` | Backgrounds |
 | Ink | `#2B1A33` | Text, the wordmark |
 | Grid | `#CFC2DD` | Graph-paper rules, borders |
-| Pencil | `#857591` | Secondary text, rejected experiments |
+| Pencil | `#857591` | Rejected experiments. Use `#6A5A77` for secondary text on paper |
 | Amber | `#EE9A2E` | The loop, kept experiments, one accent per view |
 | Red | `#D9473B` | Reverts and errors only |
 
@@ -59,4 +59,4 @@ All three are free on Google Fonts.
 
 ## Voice
 
-Lab notebook meets frontier. Short, plain sentences. Numbers over adjectives. Tagline: **Built to outgrow itself.** Headline: **Every loop, a leap.**
+Lab notebook meets frontier. Short, plain sentences. Numbers over adjectives. The headline is **Every loop, autonomous evolution.**

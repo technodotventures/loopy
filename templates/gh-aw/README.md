@@ -12,13 +12,21 @@ Reference workflows for running a Loopy loop on [GitHub Agentic Workflows](https
 
 ## Install
 
-1. Copy these files into `.github/workflows/` in your project.
-2. Match the schedules to `cadence` in `loopy.yml`, and `timeout-minutes` in `loopy-prove.md` to `budget.per_experiment.minutes`.
-3. Run `gh aw compile` and commit the `.md` sources and the generated `.lock.yml` files together.
-4. Create the labels in `../labels.yml`.
+1. Copy the four workflow sources, `loopy-decide.yml` and `shared/` into `.github/workflows/`. Install the tools and schemas as described in [AGENTS.md](../../AGENTS.md).
+2. Match the schedules to `cadence` in `loopy.yml`, the Prove timeout to `budget.per_experiment.minutes`, and each command allowlist to your actual evaluators. Configure the score job to install your project’s dependencies from the trusted base. For a manual cadence, pass the cycle number explicitly with `--cycle`.
+3. Run `gh aw compile` and commit the `.md` sources and the generated `.lock.yml` files together. Include `.github/aw/actions-lock.json` when the compiler creates or updates it.
+4. Add a source label to [labels.yml](../labels.yml) and the Listen allowlist for each extra source. Run `bun tools/gh_labels.ts OWNER/REPO templates/labels.yml` from the Loopy checkout with the GitHub CLI signed in. This creates missing labels and updates matching ones in the named repository.
 5. Add your engine's secret (for example `ANTHROPIC_API_KEY` for `engine: claude`) in the repo settings.
 6. Protect the default branch and require Code Owner review for frozen paths.
 
-## A note on versions
+## Compiler
 
-gh-aw is in public preview and its frontmatter still changes. These templates were written against the October 2026 reference. Pin the gh-aw version you compile with, commit the `.lock.yml` output, and check each key against the [frontmatter](https://github.github.com/gh-aw/reference/frontmatter/) and [safe outputs](https://github.github.com/gh-aw/reference/safe-outputs/) references when you upgrade. The v0.2 `loopy` CLI will generate these files from `loopy.yml` so this is done once, centrally.
+These templates target [gh-aw v1.4.8](https://github.com/github/gh-aw/releases/tag/v1.4.8). Compile after changing a source or shared prompt. Review changes to actions and secret references before committing the generated files. Listen and Report run on their schedules. Dispatch Propose and Prove manually.
+
+## Experiment records
+
+Dispatch Prove on the default branch with the proposal issue number. Keep the issue title in the form `[proposal] prop-2-1: short description`. Decide uses the issue number in the branch name to recover the proposal ID. Keep the gh-aw execution marker in the draft PR description so Decide can check the run and its usage artifact. The token total includes input, output, cache reads and cache writes. If you cap dollars per experiment, supply verified dollar usage from your runner too.
+
+Update a stale experiment branch with the current base before scoring. Decide verifies the committed manifest and requires clean checkouts. Ignore Python caches and generated build files in Git. For Bun projects use a `node_modules` ignore pattern that covers both the directory and the dependency link used in CI.
+
+Decide publishes `loopy-experiment` and `loopy-decision` artifacts. Review them together and append the records to the ledger in that order, one JSON object per line.

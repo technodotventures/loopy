@@ -65,7 +65,7 @@ One file, `loopy.yml`, declares the whole loop: cadence, budget, sources, what a
 | [`schema/`](schema/) | JSON Schemas for `loopy.yml`, the records and the public feed |
 | [`examples/`](examples/) | Example manifests, from the smallest loop to software-factory recipes for self-improving skills and model benchmarking |
 | [`templates/`](templates/) | Starter `loopy.yml`, the `.loopy/` folder, stage prompts, gh-aw workflows, labels |
-| [`tools/`](tools/) | `validate.py` (manifest check) and `decide.py` (the reference keep-or-revert gate) |
+| [`tools/`](tools/) | `validate.py` checks manifests, `evaluate.py` scores candidates and `decide.py` applies the gates |
 | [`brand/`](brand/) | Wordmark, icon and badges |
 | [`docs/`](docs/) | The website |
 

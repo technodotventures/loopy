@@ -1,0 +1,21 @@
+{
+  "name": "loopy",
+  "private": true,
+  "packageManager": "bun@1.5.0",
+  "scripts": {
+    "validate": "python3 tools/validate.py loopy.yml templates/loopy.yml examples/*.yml",
+    "test": "python3 -m unittest discover -s tests && bun test tests/",
+    "test:browser": "python3 tests/browser.py",
+    "lint": "ruff check && ruff format --check && oxlint --deny-warnings docs tests tools",
+    "typecheck": "pyright && tsc --noEmit",
+    "check": "bun run lint && bun run typecheck && bun run validate && bun run test"
+  },
+  "devDependencies": {
+    "@types/bun": "1.5.0",
+    "lighthouse": "13.9.1",
+    "oxlint": "1.99.0",
+    "puppeteer-core": "26.3.0",
+    "pyright": "1.1.414",
+    "typescript": "7.1.2"
+  }
+}

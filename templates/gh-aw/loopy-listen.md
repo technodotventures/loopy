@@ -9,7 +9,9 @@ on:
 permissions:
   contents: read
   issues: read
-engine: claude
+engine:
+  id: claude
+  version: "2.1.352"
 timeout-minutes: 15
 network:
   allowed: [defaults]
@@ -17,10 +19,10 @@ tools:
   github:
     toolsets: [issues]
 imports:
-  - .loopy/shared/rules.md
+  - shared/loopy-rules.md
 safe-outputs:
   add-labels:
-    allowed: ["loopy:signal", "loopy:needs-human", "loopy:source/requests", "loopy:source/feedback", "loopy:source/research", "loopy:source/market"]
+    allowed: ["loopy:signal", "loopy:needs-human", "loopy:source/requests"]
   add-comment:
     max: 20
   create-issue:

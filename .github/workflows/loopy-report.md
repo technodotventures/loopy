@@ -2,7 +2,7 @@
 # Loopy stage 6: Report.
 on:
   schedule:
-    - cron: "0 12 * * 0"         # Sunday 23:00 Sydney, the night before each weekly cycle starts
+    - cron: "0 12 * * 0"         # Sunday evening in Sydney
   workflow_dispatch:
 permissions:
   contents: read
@@ -10,6 +10,7 @@ permissions:
   pull-requests: read
 engine:
   id: claude
+  version: "2.1.352"
   model: claude-haiku-5-5
 timeout-minutes: 15
 network:

@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
+    "target": "ES2024",
+    "module": "ESNext",
+    "moduleDetection": "force",
+    "types": ["bun"]
+  },
+  "include": ["docs/**/*.js", "tests/**/*.ts", "tests/**/*.mts", "tools/**/*.mts", "tools/**/*.ts"]
+}

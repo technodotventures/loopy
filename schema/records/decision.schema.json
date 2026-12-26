@@ -15,7 +15,7 @@
         "type": "object",
         "required": ["gate", "ok"],
         "properties": {
-          "gate": { "enum": ["frozen", "budget", "required", "regression", "primary", "signoff"] },
+          "gate": { "enum": ["frozen", "budget", "required", "regression", "primary", "pareto", "signoff"] },
           "ok": { "type": "boolean" },
           "detail": { "type": "string" }
         }

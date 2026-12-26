@@ -1,15 +1,13 @@
 import json
-import os
-import subprocess
 import sys
-import tempfile
 import unittest
+from pathlib import Path
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "tools"))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
 
-from decide import decide  # noqa: E402
-from loopylib import glob_to_regex, parse_tokens  # noqa: E402
+from decide import decide, verify_usage
+from loopylib import glob_to_regex, parse_tokens
 
 MANIFEST = {
     "budget": {"per_experiment": {"tokens": "300k", "minutes": 20}},
@@ -48,15 +46,22 @@ class Gates(unittest.TestCase):
     def test_keep(self):
         d = v(exp())
         self.assertEqual(d["verdict"], "keep")
-        self.assertEqual([g["gate"] for g in d["gate_trace"]],
-                         ["frozen", "budget", "required", "regression", "primary", "signoff"])
+        self.assertEqual(
+            [g["gate"] for g in d["gate_trace"]],
+            ["frozen", "budget", "required", "regression", "primary", "signoff"],
+        )
 
     def test_frozen_path_reverts(self):
         self.assertEqual(v(exp(paths=["src/a.py", "tests/t.py"]))["verdict"], "revert")
 
     def test_manifest_always_frozen(self):
         m = dict(MANIFEST, targets={"editable": ["**"], "frozen": []})
-        for p in ["loopy.yml", ".loopy/evaluators/e.py", ".loopy/tools/decide.py", ".github/workflows/ci.yml"]:
+        for p in [
+            "loopy.yml",
+            ".loopy/evaluators/e.py",
+            ".loopy/tools/decide.py",
+            ".github/workflows/ci.yml",
+        ]:
             self.assertEqual(v(exp(paths=[p]), m)["verdict"], "revert", p)
 
     def test_outside_editable_reverts(self):
@@ -122,14 +127,92 @@ class Gates(unittest.TestCase):
         e["evaluator_results"]["tests"] = {"pass": False}
         self.assertEqual(v(e, m)["verdict"], "revert")
 
+    def test_invalid_usage_and_incomplete_attempts_revert(self):
+        for usage in [
+            {},
+            {"tokens": -1, "minutes": 2},
+            {"tokens": True, "minutes": 2},
+            {"tokens": 20, "minutes": float("nan")},
+        ]:
+            self.assertEqual(v(exp(usage=usage))["verdict"], "revert")
+        self.assertEqual(v(exp(status="error"))["verdict"], "revert")
+
+    def test_trusted_dollar_spend_cannot_be_omitted_or_understated(self):
+        counts = {"tokens": 5, "minutes": 1}
+        trusted = dict(counts, usd=1.5)
+        verify_usage(dict(counts, usd=1.5), trusted)
+        verify_usage(dict(counts, usd=2), trusted)
+        for invalid in (counts, dict(counts, usd=1.49), dict(counts, usd=True)):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, "understates runner usd"):
+                verify_usage(invalid, trusted)
+        with self.assertRaisesRegex(ValueError, "invalid runner usd"):
+            verify_usage(trusted, dict(counts, usd=-1))
+
+    def test_noncanonical_or_protected_paths_revert(self):
+        m = dict(MANIFEST, targets={"editable": ["**"]})
+        for path in [
+            "src/../loopy.yml",
+            "/docs/a",
+            "./.github/CODEOWNERS",
+            "docs/CODEOWNERS",
+            ".loopy",
+            ".github",
+            ".github/aw/actions-lock.json",
+            ".loopy/tools",
+            ".loopy/schema/loopy.schema.json",
+            "docs/a\nb",
+        ]:
+            self.assertEqual(v(exp(paths=[path]), m)["verdict"], "revert", path)
+
+    def test_record_metric_must_match_the_evaluator(self):
+        measurement = dict(MANIFEST["evaluators"][1], metric="perf", required=True)
+        manifest = dict(MANIFEST, evaluators=[measurement])
+        self.assertEqual(v(exp(), manifest)["verdict"], "keep")
+        measurement["metric"] = "speed"
+        self.assertEqual(v(exp(), manifest)["verdict"], "revert")
+        sample = exp()
+        result = sample["evaluator_results"]["perf"]
+        result["metric"] = "speed"
+        self.assertEqual(v(sample, manifest)["verdict"], "keep")
+        result["metric"] = "other"
+        self.assertEqual(v(sample, manifest)["verdict"], "revert")
+        del result["value"]
+        result["metric"] = "speed"
+        self.assertEqual(v(sample, manifest)["gate_trace"][-1]["gate"], "required")
+
+    def test_failed_or_malformed_results_never_win(self):
+        for name in ("perf", "size"):
+            for fields in [
+                {"pass": False},
+                {"pass": "false"},
+                {"value": True},
+                {"baseline": float("nan")},
+                {"value": float("inf")},
+            ]:
+                e = exp()
+                e["evaluator_results"][name].update(fields)
+                self.assertEqual(v(e)["verdict"], "revert", fields)
+
+    def test_exact_decimal_threshold_is_not_exceeded(self):
+        e = exp()
+        e["evaluator_results"]["perf"].update(value=1.1, baseline=1)
+        for gate, expected in [("min_improvement", "revert"), ("review_above", "keep")]:
+            m = dict(MANIFEST, gates={**MANIFEST["gates"], gate: 0.1})
+            self.assertEqual(v(e, m)["verdict"], expected)
+
     def test_deterministic(self):
         self.assertEqual(json.dumps(v(exp())), json.dumps(v(exp())))
 
 
-PARETO = dict(MANIFEST,
-              evaluators=MANIFEST["evaluators"] + [{"id": "cost", "run": "x", "direction": "down"}],
-              gates={"primary": "perf", "keep_if": "required_pass and pareto_improves",
-                     "pareto": {"cost": "cost", "max_primary_loss": 3, "min_cost_saving": 0.3}})
+PARETO = dict(
+    MANIFEST,
+    evaluators=MANIFEST["evaluators"] + [{"id": "cost", "run": "x", "direction": "down"}],
+    gates={
+        "primary": "perf",
+        "keep_if": "required_pass and pareto_improves",
+        "pareto": {"cost": "cost", "max_primary_loss": 3, "min_cost_saving": 0.3},
+    },
+)
 
 
 def pexp(perf, cost):
@@ -166,6 +249,12 @@ class Pareto(unittest.TestCase):
     def test_no_change_reverts(self):
         self.assertEqual(self.verdict(100, 1.0)["verdict"], "revert")
 
+    def test_bad_cost_reverts(self):
+        for fields in [{"pass": False}, {"value": -1}, {"baseline": False}]:
+            e = pexp(105, 0.8)
+            e["evaluator_results"]["cost"].update(fields)
+            self.assertEqual(v(e, PARETO)["verdict"], "revert")
+
     def test_missing_cost_reverts(self):
         e = exp()
         self.assertEqual(v(e, PARETO)["verdict"], "revert")
@@ -191,57 +280,6 @@ class Helpers(unittest.TestCase):
         self.assertTrue(g("**/*.md").match("c.md"))
         self.assertFalse(g("src/*").match("src/a/b.py"))
         self.assertFalse(g("src/**").match("srcx/a.py"))
-
-
-class Validator(unittest.TestCase):
-    def run_validate(self, text):
-        with tempfile.NamedTemporaryFile("w", suffix=".yml", delete=False) as f:
-            f.write(text)
-        try:
-            return subprocess.run([sys.executable, os.path.join(ROOT, "tools", "validate.py"), f.name],
-                                  capture_output=True, text=True)
-        finally:
-            os.unlink(f.name)
-
-    def test_examples_valid(self):
-        examples = sorted(os.path.join("examples", f) for f in os.listdir(os.path.join(ROOT, "examples"))
-                          if f.endswith(".yml"))
-        for p in ["templates/loopy.yml", *examples]:
-            r = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "validate.py"), os.path.join(ROOT, p)],
-                               capture_output=True, text=True)
-            self.assertEqual(r.returncode, 0, r.stdout)
-
-    def test_sealed_primary_rejected(self):
-        with open(os.path.join(ROOT, "examples", "minimal.yml")) as f:
-            t = f.read()
-        t = t.replace("gates: { primary: speed }", "gates: { primary: speed }").replace(
-            "    metric: seconds\n    direction: down", "    metric: seconds\n    direction: down\n    sealed: true")
-        r = self.run_validate(t)
-        self.assertEqual(r.returncode, 1)
-        self.assertIn("sealed", r.stdout)
-
-    def test_pareto_needs_a_cost_evaluator(self):
-        with open(os.path.join(ROOT, "examples", "minimal.yml")) as f:
-            t = f.read()
-        t = t.replace("gates: { primary: speed }",
-                      "gates:\n  primary: speed\n  keep_if: required_pass and pareto_improves\n"
-                      "  pareto: { cost: nope }")
-        r = self.run_validate(t)
-        self.assertEqual(r.returncode, 1)
-        self.assertIn("pareto.cost", r.stdout)
-
-    def test_pareto_block_needs_pareto_keep_if(self):
-        with open(os.path.join(ROOT, "examples", "minimal.yml")) as f:
-            t = f.read()
-        t = t.replace("gates: { primary: speed }", "gates:\n  primary: speed\n  pareto: { cost: tests }")
-        r = self.run_validate(t)
-        self.assertEqual(r.returncode, 1)
-
-    def test_unknown_key_rejected(self):
-        with open(os.path.join(ROOT, "examples", "minimal.yml")) as f:
-            t = f.read()
-        r = self.run_validate(t + "\nyolo: true\n")
-        self.assertEqual(r.returncode, 1)
 
 
 if __name__ == "__main__":

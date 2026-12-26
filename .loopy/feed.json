@@ -1,0 +1,50 @@
+{
+  "loopy": "0.1",
+  "project": "loopy",
+  "generated": "2026-12-14T00:00:00+11:00",
+  "cycle": {
+    "number": 2,
+    "start": "2026-12-07T00:00:00+11:00",
+    "end": "2026-12-14T00:00:00+11:00",
+    "stage": "report",
+    "budget": {
+      "used_usd": 0,
+      "cap_usd": 10
+    }
+  },
+  "signals": {
+    "by_source": {
+      "audit": 4
+    },
+    "latest": []
+  },
+  "events": [
+    {
+      "at": "2026-12-02T11:09:12+11:00",
+      "actor": "gate",
+      "text": "Kept: embed mask images once (proposal #13, PR #19 merged)",
+      "url": "https://github.com/technodotventures/loopy/pull/19"
+    }
+  ],
+  "board": [],
+  "changelog": [
+    {
+      "cycle": 1,
+      "title": "List github-discussions; add a Loopy project card",
+      "source": "audit",
+      "pr": "https://github.com/technodotventures/loopy/pull/6",
+      "proposal": "prop-1-1"
+    }
+  ],
+  "metrics": [
+    {
+      "cycle": 1,
+      "primary": 75.03
+    },
+    {
+      "cycle": 2,
+      "primary": 95.62
+    }
+  ],
+  "requests": []
+}

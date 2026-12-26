@@ -17,3 +17,12 @@ loopy.yml                @techno-optimus @rohamgoudarz
 # Website paths that need sign-off.
 /docs/CNAME              @techno-optimus @rohamgoudarz
 /docs/brand/             @techno-optimus @rohamgoudarz
+
+# Templates and dependencies used by the reference tools and evaluators.
+/templates/              @techno-optimus @rohamgoudarz
+/examples/               @techno-optimus @rohamgoudarz
+/package.json            @techno-optimus @rohamgoudarz
+/bun.lock                @techno-optimus @rohamgoudarz
+/requirements-dev.txt    @techno-optimus @rohamgoudarz
+/pyproject.toml          @techno-optimus @rohamgoudarz
+/tsconfig.json           @techno-optimus @rohamgoudarz

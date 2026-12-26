@@ -6,7 +6,7 @@ project: my-project                     # TODO(human): confirm
 cadence:
   mode: scheduled                       # always-on | scheduled | manual
   every: 1w                             # weekly is the right first cadence for most projects
-  start: 2026-10-19                     # cycle 1 begins here (a Monday)
+  start: 2026-10-19                     # TODO(human): set to next Monday
   timezone: UTC
 
 funding:
@@ -34,10 +34,10 @@ targets:
 
 evaluators:
   - id: tests
-    run: npm test                       # TODO(human): your test command
+    run: bun test                       # TODO(human): your test command
     required: true
   - id: perf
-    run: node .loopy/evaluators/perf.js # TODO(human): prints {"metric":"ops_per_sec","value":123,"pass":true}
+    run: bun .loopy/evaluators/perf.js  # TODO(human): prints {"metric":"ops_per_sec","value":123,"pass":true}
     metric: ops_per_sec
     direction: up
     tolerance: 2

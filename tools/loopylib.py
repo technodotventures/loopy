@@ -1,53 +1,161 @@
-"""Shared helpers for the Loopy reference tools. Standard library plus PyYAML."""
-import json
-import re
+"""Shared input validation and path matching for the reference tools."""
 
-# Paths an experiment may never change, whatever loopy.yml says (SPEC.md sections 3 and 8).
-ALWAYS_FROZEN = [
+import json
+import math
+import re
+import subprocess
+from datetime import UTC, datetime
+from fractions import Fraction
+from functools import cache, lru_cache
+from pathlib import Path
+from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+import yaml
+from jsonschema import Draft202012Validator, FormatChecker
+
+SCHEMA = Path(__file__).resolve().parents[1] / "schema"
+PARETO = "required_pass and pareto_improves"
+ALWAYS_FROZEN = (
     "loopy.yml",
     ".loopy/evaluators/**",
     ".loopy/tools/**",
+    ".loopy/schema/**",
     ".loopy/stages/**",
     ".loopy/shared/**",
     ".loopy/ledger.jsonl",
     ".github/workflows/**",
+    ".github/aw/**",
     "CODEOWNERS",
     ".github/CODEOWNERS",
-]
+    "docs/CODEOWNERS",
+)
 
 
-def load_manifest(path):
-    import yaml  # PyYAML
-    with open(path, encoding="utf-8") as f:
-        data = yaml.safe_load(f)
+def timestamp() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def unique_mapping(pairs) -> dict:
+    result = {}
+    for key, value in pairs:
+        if not isinstance(key, str) or key in result:
+            raise ValueError(f"invalid or duplicate key {key!r}")
+        result[key] = value
+    return result
+
+
+def finite(value) -> bool:
+    return type(value) is int or (type(value) is float and math.isfinite(value))
+
+
+def parse_json(text: str) -> dict[str, Any]:
+    data = json.loads(text, object_pairs_hook=unique_mapping)
     if not isinstance(data, dict):
-        raise ValueError(f"{path}: manifest must be a mapping")
-    return _stringify_dates(data)
+        raise TypeError("expected a JSON object")
+    json.dumps(data, allow_nan=False)
+    return data
 
 
-def _stringify_dates(obj):
-    """YAML turns 2026-10-12 into a date; the schema wants strings."""
-    import datetime
-    if isinstance(obj, dict):
-        return {k: _stringify_dates(v) for k, v in obj.items()}
-    if isinstance(obj, list):
-        return [_stringify_dates(v) for v in obj]
-    if isinstance(obj, (datetime.date, datetime.datetime)):
-        return obj.isoformat()
-    return obj
+class ManifestLoader(yaml.SafeLoader):
+    """Keep dates as strings and reject ambiguous YAML before checking the schema."""
+
+    def construct_mapping(self, node, deep=False):
+        return unique_mapping(self.construct_pairs(node, deep=deep))
 
 
-def parse_tokens(v):
-    """400k -> 400000, 20M -> 20000000, 1500 -> 1500."""
-    if isinstance(v, (int, float)):
-        return int(v)
-    m = re.fullmatch(r"([0-9]+(?:\.[0-9]+)?)([kM]?)", str(v).strip())
-    if not m:
-        raise ValueError(f"bad token count: {v!r}")
-    n = float(m.group(1)) * {"": 1, "k": 1_000, "M": 1_000_000}[m.group(2)]
-    return int(n)
+ManifestLoader.add_constructor("tag:yaml.org,2002:timestamp", ManifestLoader.construct_scalar)
 
 
+@cache
+def validator(name: str) -> Draft202012Validator:
+    schema = json.loads((SCHEMA / f"{name}.schema.json").read_text(encoding="utf-8"))
+    return Draft202012Validator(schema, format_checker=FormatChecker())
+
+
+def validate(data: dict, name: str) -> None:
+    errors = [
+        f"{'/'.join(map(str, error.absolute_path)) or '(root)'}: {error.message}"
+        for error in validator(name).iter_errors(data)
+    ]
+    if errors:
+        raise ValueError("\n    ".join(errors))
+
+
+def load_manifest(path: str | Path) -> dict[str, Any]:
+    try:
+        data = yaml.load(Path(path).read_text(encoding="utf-8"), Loader=ManifestLoader)
+        if not isinstance(data, dict):
+            raise TypeError("manifest must be a mapping")
+        json.dumps(data, allow_nan=False)
+    except (yaml.YAMLError, TypeError, RecursionError) as exc:
+        raise ValueError(f"invalid YAML: {exc}") from exc
+    validate(data, "loopy")
+    check_manifest(data)
+    return data
+
+
+def parse_tokens(value: int | str) -> int:
+    """Parse a positive whole token count without rounding through a float."""
+    match = re.fullmatch(r"([1-9][0-9]*(?:\.[0-9]+)?)([kM]?)", str(value))
+    if not match:
+        raise ValueError(f"bad token count: {value!r}")
+    count = Fraction(match[1]) * {"": 1, "k": 1000, "M": 1_000_000}[match[2]]
+    if count.denominator != 1:
+        raise ValueError(f"fractional token count: {value!r}")
+    return int(count)
+
+
+def check_manifest(m: dict) -> None:
+    gates = m["gates"]
+    evaluators = {e["id"]: e for e in m["evaluators"]}
+    for name, entries in (
+        ("evaluator", m["evaluators"]),
+        ("source", m.get("sources", [])),
+        ("pool", m["funding"].get("pools", [])),
+    ):
+        if len({entry["id"] for entry in entries}) != len(entries):
+            raise ValueError(f"{name} ids must be unique")
+
+    primary = gates["primary"]
+    if primary not in evaluators or evaluators[primary].get("sealed"):
+        raise ValueError("gates.primary must reference a non-sealed evaluator")
+    if gates.get("keep_if") == PARETO:
+        cost = gates["pareto"]["cost"]
+        if cost == primary or cost not in evaluators or evaluators[cost].get("sealed"):
+            raise ValueError("gates.pareto.cost must reference a different non-sealed evaluator")
+        if evaluators[cost].get("direction") != "down":
+            raise ValueError("gates.pareto.cost needs direction: down")
+    elif "pareto" in gates:
+        raise ValueError(f"gates.pareto requires keep_if: {PARETO}")
+
+    for ev in evaluators.values():
+        if ev.get("sealed") and (ev.get("required") or "tolerance" in ev):
+            raise ValueError(f"{ev['id']}: sealed evaluators cannot enforce experiment gates")
+        if not ev.get("sealed") and "retire_after" in ev:
+            raise ValueError(f"{ev['id']}: retire_after applies only to sealed evaluators")
+
+    if gates.get("auto_merge") and not gates.get("human_signoff"):
+        raise ValueError("auto_merge needs human_signoff paths")
+    if m["funding"]["model"] == "pooled" and isinstance(m["funding"]["approvers"], list):
+        raise ValueError("pooled funding requires a governance adapter")
+
+    budget = m["budget"]
+    experiment, cycle = budget["per_experiment"], budget["per_cycle"]
+    tokens = parse_tokens(experiment["tokens"])
+    if "tokens" in cycle and tokens > parse_tokens(cycle["tokens"]):
+        raise ValueError("budget.per_experiment.tokens exceeds budget.per_cycle.tokens")
+    for period in ("per_cycle", "per_day", "per_month"):
+        if period in budget and experiment.get("usd", 0) > budget[period]["usd"]:
+            raise ValueError(f"budget.per_experiment.usd exceeds budget.{period}.usd")
+    zone = m["cadence"].get("timezone", "UTC")
+    try:
+        ZoneInfo(zone)
+    except (ZoneInfoNotFoundError, ValueError) as exc:
+        raise ValueError(f"invalid cadence.timezone: {zone!r}") from exc
+
+
+@lru_cache(maxsize=512)
 def glob_to_regex(pattern):
     """Gitignore-style globs: ** crosses folders, * and ? stay inside one."""
     out, i = [], 0
@@ -71,18 +179,58 @@ def glob_to_regex(pattern):
     return re.compile("^" + "".join(out) + "$")
 
 
-def matches_any(path, patterns):
-    if path.startswith("./"):
-        path = path[2:]
-    return [p for p in patterns if glob_to_regex(p).match(path)]
+def matches_any(path: str, patterns) -> bool:
+    return any(glob_to_regex(pattern).fullmatch(path) for pattern in patterns)
 
 
-def last_json_line(text):
-    for line in reversed(text.strip().splitlines()):
-        line = line.strip()
-        if line.startswith("{"):
-            try:
-                return json.loads(line)
-            except json.JSONDecodeError:
-                continue
-    return None
+def blocked_paths(paths: list[str], targets: dict) -> str:
+    """Reject non-canonical names, protected paths and edits outside the allowlist."""
+    if not paths:
+        return "empty diff"
+    frozen = (*ALWAYS_FROZEN, *targets.get("frozen", []))
+    for path in paths:
+        if (
+            "\\" in path
+            or any(part in {"", ".", ".."} for part in path.split("/"))
+            or any(ord(c) < 32 for c in path)
+        ):
+            return f"invalid path: {path!r}"
+        if matches_any(path, frozen) or any(pattern.startswith(path + "/") for pattern in frozen):
+            return f"frozen: {path!r}"
+        if not matches_any(path, targets["editable"]):
+            return f"not editable: {path!r}"
+    return ""
+
+
+def changed_paths(base: str, head: str, checkout: Path, manifest: str | Path) -> list[str]:
+    """NUL separators preserve exact names. A move must check both the old and new paths."""
+    if not all(re.fullmatch("[0-9a-f]{40}|[0-9a-f]{64}", sha) for sha in (base, head)):
+        raise ValueError("expected full commit hashes")
+    # A three-dot diff can conceal changes to the scorer made after a branch split.
+    ancestor = subprocess.run(["git", "merge-base", "--is-ancestor", base, head], cwd=checkout, check=False)
+    if ancestor.returncode:
+        raise ValueError("candidate must include the selected base commit before scoring")
+    committed = subprocess.check_output(["git", "show", f"{base}:loopy.yml"], cwd=checkout, text=True)
+    if committed != Path(manifest).read_text(encoding="utf-8"):
+        raise ValueError("manifest does not match loopy.yml at the selected base commit")
+    output = subprocess.check_output(
+        ["git", "diff", "--no-renames", "--ignore-submodules=none", "--name-only", "-z", base, head, "--"],
+        cwd=checkout,
+    )
+    return output.decode().split("\0")[:-1]
+
+
+def valid_counter(unit: str, value) -> bool:
+    return finite(value) and value >= 0 and (unit != "tokens" or type(value) is int)
+
+
+def budget_errors(cap: dict, use: dict) -> list[str]:
+    over = []
+    for unit, maximum in cap.items():
+        value = use.get(unit, -1)
+        limit = parse_tokens(maximum) if unit == "tokens" else maximum
+        if not valid_counter(unit, value):
+            over.append(f"missing or invalid {unit}")
+        elif value > limit:
+            over.append(f"{unit} {value} > {maximum}")
+    return over

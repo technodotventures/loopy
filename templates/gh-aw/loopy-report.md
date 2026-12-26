@@ -8,17 +8,19 @@ permissions:
   contents: read
   issues: read
   pull-requests: read
-engine: claude
+engine:
+  id: claude
+  version: "2.1.352"
 timeout-minutes: 30
 network:
   allowed: [defaults]
 tools:
   edit:
-  bash: ["python -m:*", "node .loopy/evaluators/:*"]   # sealed evaluator commands
+  bash: ["python -m:*", "bun .loopy/evaluators/sealed.js:*"]   # sealed evaluator commands
   github:
     toolsets: [issues, pull_requests]
 imports:
-  - .loopy/shared/rules.md
+  - shared/loopy-rules.md
 safe-outputs:
   create-pull-request:
     title-prefix: "[loopy report] "

@@ -5,7 +5,10 @@ on:
 permissions:
   contents: read
   issues: read
-engine: claude
+  pull-requests: read
+engine:
+  id: claude
+  version: "2.1.352"
 timeout-minutes: 20
 network:
   allowed: [defaults]
@@ -13,7 +16,7 @@ tools:
   github:
     toolsets: [issues, pull_requests]
 imports:
-  - .loopy/shared/rules.md
+  - shared/loopy-rules.md
 safe-outputs:
   create-issue:
     title-prefix: "[proposal] "
@@ -25,6 +28,6 @@ safe-outputs:
 
 Follow `.loopy/stages/propose.md`.
 
-Write every proposal as an issue with `create-issue`, never as a file: files you write here are thrown away when the run ends, and Prove takes a proposal issue number. Title it with the proposal id and a short summary, start the body with `status: picked` or `status: open`, and put the full proposal record (`schema/records/proposal.schema.json`) in a fenced `json` block below the plain-language summary.
+Write every proposal as an issue with `create-issue`, never as a file: files you write here are thrown away when the run ends, and Prove takes a proposal issue number. Title it with the proposal id and a short summary, start the body with `status: picked` or `status: open`, and put the full proposal record (`.loopy/schema/records/proposal.schema.json`) in a fenced `json` block below the plain-language summary.
 
 When you have picked proposals, list their issue numbers in your final comment so the maintainers (or a dispatch step) can start one Prove run per proposal.

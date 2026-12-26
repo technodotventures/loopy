@@ -47,7 +47,7 @@ Copy [`templates/loopy.yml`](templates/loopy.yml) to the project root and fill i
 Then validate it from a clone of this repo:
 
 ```bash
-pip install pyyaml jsonschema
+python -m pip install -r tools/requirements.txt
 python tools/validate.py path/to/loopy.yml
 ```
 
@@ -55,13 +55,13 @@ python tools/validate.py path/to/loopy.yml
 
 Copy [`templates/dot-loopy/`](templates/dot-loopy/) to `.loopy/` in the project. It holds an empty ledger, a lessons file, the shared rules every stage follows, and the stage prompts in `.loopy/stages/`.
 
-Then copy `tools/decide.py`, `tools/evaluate.py` and `tools/loopylib.py` from this repo into `.loopy/tools/`. The decide workflow runs them, and they are always frozen.
+Copy this repo’s `tools/` and `schema/` directories into `.loopy/tools/` and `.loopy/schema/`. Both are frozen. Install the Python dependencies with `python -m pip install -r .loopy/tools/requirements.txt` in a Python 3.12+ virtual environment.
 
 ### 4. Add the runner
 
 **GitHub Agentic Workflows** (`runner.adapter: gh-aw`):
 
-1. Copy the files in [`templates/gh-aw/`](templates/gh-aw/) to `.github/workflows/`.
+1. Copy the four workflow sources, `loopy-decide.yml` and `shared/` from [`templates/gh-aw/`](templates/gh-aw/) to `.github/workflows/`.
 2. Set `timeout-minutes` in `loopy-prove.md` to `budget.per_experiment.minutes`, and the schedules to match `cadence`.
 3. Compile them with `gh aw compile` and commit both the `.md` files and the generated `.lock.yml` files.
 4. Create the labels in [`templates/labels.yml`](templates/labels.yml).
@@ -86,4 +86,4 @@ Optionally offer to add a badge to the README (see [`brand/`](brand/)): **Autono
 
 ## After setup
 
-The first cycle starts on the `cadence.start` date. Each cycle ends with a report in `.loopy/cycles/<n>/report.md`. If the human asks you to run a cycle by hand, follow `.loopy/stages/` in order: listen, propose, prove, then run `tools/decide.py` on each experiment, then report. Never skip decide, and never decide yourself.
+The first cycle starts on the `cadence.start` date. Each cycle ends with a report in `.loopy/cycles/<n>/report.md`. If the human asks you to run a cycle by hand, follow `.loopy/stages/` in order: listen, propose, prove, then run `.loopy/tools/evaluate.py` and `.loopy/tools/decide.py` on each experiment, then report. Never skip decide, and never decide yourself.
