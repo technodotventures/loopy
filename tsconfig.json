@@ -6,6 +6,7 @@
     "noEmit": true,
     "target": "ES2024",
     "module": "ESNext",
+    "moduleDetection": "force",
     "types": []
   },
   "include": ["docs/**/*.js"]
