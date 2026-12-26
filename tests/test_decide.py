@@ -155,6 +155,22 @@ class Gates(unittest.TestCase):
         ]:
             self.assertEqual(v(exp(paths=[path]), m)["verdict"], "revert", path)
 
+    def test_record_metric_must_match_the_evaluator(self):
+        measurement = dict(MANIFEST["evaluators"][1], metric="perf", required=True)
+        manifest = dict(MANIFEST, evaluators=[measurement])
+        self.assertEqual(v(exp(), manifest)["verdict"], "keep")
+        measurement["metric"] = "speed"
+        self.assertEqual(v(exp(), manifest)["verdict"], "revert")
+        sample = exp()
+        result = sample["evaluator_results"]["perf"]
+        result["metric"] = "speed"
+        self.assertEqual(v(sample, manifest)["verdict"], "keep")
+        result["metric"] = "other"
+        self.assertEqual(v(sample, manifest)["verdict"], "revert")
+        del result["value"]
+        result["metric"] = "speed"
+        self.assertEqual(v(sample, manifest)["gate_trace"][-1]["gate"], "required")
+
     def test_failed_or_malformed_results_never_win(self):
         for name in ("perf", "size"):
             for fields in [

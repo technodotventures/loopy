@@ -176,6 +176,14 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(exp["evaluator_results"], {})
         self.assertEqual((decision["verdict"], code), ("revert", 1))
 
+    def test_live_measurements_require_an_explicit_metric(self):
+        self.change("src/value.txt", "2.0")
+        for root in (self.base, self.head):
+            Path(root, ".loopy/evaluators/score.py").write_text(SCORE.replace('"metric": "score", ', ""))
+        record, decision, code = self.run_loop()
+        self.assertFalse(record["evaluator_results"]["score"]["pass"])
+        self.assertEqual((decision["verdict"], code), ("revert", 1))
+
     def test_invalid_baseline_never_wins(self):
         self.change("src/value.txt", "2.0")
         Path(self.base, "src/value.txt").write_text("NaN")

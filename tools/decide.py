@@ -41,7 +41,12 @@ def _number(value):
 
 
 def _passed(ev, result):
-    return result.get("pass") is True and ("metric" not in ev or ev["metric"] == result.get("metric"))
+    if result.get("pass") is not True:
+        return False
+    if "metric" not in ev:
+        return True
+    # Stored results are keyed by evaluator ID. Only a distinct metric needs a second name.
+    return finite(result.get("value")) and result.get("metric", ev["id"]) == ev["metric"]
 
 
 def _scored(ev, result):
