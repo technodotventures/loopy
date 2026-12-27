@@ -200,12 +200,19 @@ def matches_any(path: str, patterns: Iterable[str]) -> bool:
 
 def touches_protected(path: str, patterns: Iterable[str]) -> bool:
     """A file or symlink at the root of a protected tree also changes that tree."""
-    return any(
-        pattern.startswith(path + "/")
-        or glob_to_regex(pattern).fullmatch(path)
-        or (pattern.endswith("/**") and glob_to_regex(pattern[:-3]).fullmatch(path))
-        for pattern in patterns
-    )
+    for pattern in patterns:
+        if glob_to_regex(pattern).fullmatch(path):
+            return True
+        while "/" in pattern:
+            pattern, _, leaf = pattern.rpartition("/")
+            # Protect named parents and the root of a /** tree. A wildcard parent
+            # alone would make **/tests/*.py freeze every file in the repository.
+            parent = pattern.rpartition("/")[2]
+            if leaf != "**" and ("*" in parent or "?" in parent):
+                continue
+            if glob_to_regex(pattern).fullmatch(path):
+                return True
+    return False
 
 
 def blocked_paths(paths: list[str], targets: dict) -> str:
@@ -268,6 +275,13 @@ def budget_errors(manifest: dict, use: dict) -> list[str]:
         elif value > limit:
             over.append(f"{unit} {value} > {maximum}")
 
+    pools = manifest.get("funding", {}).get("pools", [])
+    pool = next((p for p in pools if p["id"] == use.get("pool")), None)
+    if "pool" in use:
+        if pool is None:
+            over.append(f"unknown funding pool {use['pool']!r}")
+        elif "only" in pool and "prove" not in pool["only"]:
+            over.append(f"pool {pool['id']} cannot fund prove")
     if "usd" not in use and "usd" not in cap:
         return over
     usd = use.get("usd", -1)
@@ -277,9 +291,10 @@ def budget_errors(manifest: dict, use: dict) -> list[str]:
         maximum = budget.get(period, {}).get("usd")
         if maximum is not None and usd > maximum:
             over.append(f"{period}.usd {usd} > {maximum}")
-    for pool in manifest.get("funding", {}).get("pools", []):
-        if pool["id"] == use.get("pool"):
-            for period, maximum in pool["cap"].items():
-                if usd > maximum:
-                    over.append(f"pool {pool['id']}.{period} {usd} > {maximum}")
+    if usd > 0 and pools and "pool" not in use:
+        over.append("missing funding pool for reported spend")
+    if pool:
+        for period, maximum in pool["cap"].items():
+            if usd > maximum:
+                over.append(f"pool {pool['id']}.{period} {usd} > {maximum}")
     return over

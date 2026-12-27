@@ -97,6 +97,21 @@ class Gates(unittest.TestCase):
         self.assertEqual(decision["verdict"], "revert")
         self.assertIn("sponsor.usd_per_day", decision["gate_trace"][-1]["detail"])
 
+    def test_charges_need_an_eligible_funding_pool(self):
+        pools = [
+            {"id": "core", "cap": {"usd_per_day": 10}, "only": ["prove"]},
+            {"id": "intake", "cap": {"usd_per_day": 10}, "only": ["listen"]},
+        ]
+        manifest = dict(MANIFEST, funding={"pools": pools})
+        counts = {"tokens": 5, "minutes": 1}
+        for charge in ({"usd": 1}, {"pool": "missing"}, {"pool": "intake", "usd": 1}):
+            with self.subTest(charge=charge):
+                d = v(exp(usage={**counts, **charge}), manifest)
+                self.assertEqual(d["verdict"], "revert")
+                self.assertIn("pool", d["gate_trace"][-1]["detail"])
+        for charge in ({}, {"usd": 0}, {"pool": "core", "usd": 1}):
+            self.assertEqual(v(exp(usage={**counts, **charge}), manifest)["verdict"], "keep")
+
     def test_timeout_reverts(self):
         self.assertEqual(v(exp(status="timeout"))["verdict"], "revert")
 
@@ -202,6 +217,14 @@ class Gates(unittest.TestCase):
             "docs/a\nb",
         ]:
             self.assertEqual(v(exp(paths=[path]), m)["verdict"], "revert", path)
+
+    def test_named_parents_of_wildcard_signoff_files_need_review(self):
+        gates = dict(MANIFEST["gates"], human_signoff=["src/**/contracts/*.json"])
+        manifest = dict(MANIFEST, gates=gates)
+        for path in ("src/contracts", "src/app/v2/contracts", "src/app/contracts/v1.json"):
+            self.assertEqual(v(exp(paths=[path]), manifest)["verdict"], "needs-human", path)
+        for path in ("src/readme.md", "src/app/contracts.txt", "src/app/contracts/readme.md"):
+            self.assertEqual(v(exp(paths=[path]), manifest)["verdict"], "keep", path)
 
     def test_record_metric_must_match_the_evaluator(self):
         measurement = dict(MANIFEST["evaluators"][1], metric="perf", required=True)
