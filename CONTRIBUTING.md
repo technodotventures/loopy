@@ -22,9 +22,9 @@ bun run check
 
 The check runs Ruff, Oxlint, Pyright, TypeScript, manifest validation and the Python and Bun tests. CI also runs `bun run test:browser` against both pages in Chrome. For website changes, run the browser tests and `python .loopy/evaluators/lighthouse.py` locally. See [the local run instructions](.loopy/RUNNING.md).
 
-## What stays human
+## Reviews and releases
 
-The [code owners](.github/CODEOWNERS) review changes to the protocol, tools, workflows, tests, templates and brand assets. Only a person can sign and publish a release.
+Merging into `main` requires a pull request and a passing `check` job. GitHub requests reviews from the [code owners](.github/CODEOWNERS) for matching paths. Approval is optional. Loopy experiments still follow the [sign-off rules](loopy.yml). Only a person can sign and publish a release.
 
 ## Licence
 

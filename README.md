@@ -53,7 +53,7 @@ One file, `loopy.yml`, declares the whole loop: cadence, budget, sources, what a
 - **Humans own the scorer.** Agents can never edit the evaluators, gates, budget or manifest.
 - **The runner must enforce spending limits** before and during each run. The reference tools check one experiment against the configured caps. Your runner must account for earlier spending across experiments, cycles and days.
 - **Every change has a reason**, linked back to the signals that caused it.
-- **Draft PRs only, no auto-merge by default.** Branch protection and code owners enforce it, even if Loopy has a bug.
+- **Experiments open as draft PRs.** Auto-merge is off by default. To enforce review in GitHub, enable required code owner approval in your branch rules.
 - **Run locally or on GitHub.** Give the stage prompts to your coding agent or use the GitHub Agentic Workflows templates.
 
 ## What's in this repo

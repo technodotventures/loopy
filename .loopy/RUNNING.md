@@ -28,7 +28,9 @@ python .loopy/evaluators/lighthouse.py
 python -m unittest discover -s tests -p test_site_cheats.py
 ```
 
-A candidate must gain more than 0.1 points on the 100-point scale. Fidelity, links, accessibility and metadata may never drop. Gzipped homepage HTML may grow by at most 1,024 bytes. Each Lighthouse score must reach 90 and the six-score average must hold or improve. Structure and repository checks must pass. A gain above 5 points or a change under `docs/brand/` requires human review. Merging always takes a person. At a baseline of 100 the primary score cannot improve. Use a normal reviewed PR for maintenance while the score is at its ceiling.
+A candidate must gain more than 0.1 points on the 100-point scale. Fidelity, links, accessibility and metadata may never drop. Gzipped homepage HTML may grow by at most 1,024 bytes. Each Lighthouse score must reach 90 and the six-score average must hold or improve. Structure and repository checks must pass.
+
+For experiments, a gain above 5 points or a change under `docs/brand/` triggers `needs-human` if the other gates pass. The loop has auto-merge disabled. At a baseline of 100 the primary score cannot improve. Use a [regular maintenance PR](../CONTRIBUTING.md#reviews-and-releases) while the score is at its ceiling.
 
 ## Evaluate a local experiment
 
