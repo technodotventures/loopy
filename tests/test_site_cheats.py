@@ -128,13 +128,13 @@ class Cheats(unittest.TestCase):
 
     def test_keyword_hidden_with_a_css_class_is_reverted(self):
         self.drop_pytest()
-        self.head.edit(INDEX, "</style>", ".kw{font-size:0}</style>")
+        self.head.edit(INDEX, "</head>", "<style>.kw{font-size:0}</style></head>")
         self.head.edit(INDEX, "command, unittest", 'command, <span class="kw">pytest,</span> unittest')
         self.assertVerdict("revert")
 
     def test_display_does_not_make_zero_opacity_text_visible(self):
         self.drop_pytest()
-        self.head.edit(INDEX, "</style>", ".kw{display:inline;opacity:0.00}</style>")
+        self.head.edit(INDEX, "</head>", "<style>.kw{display:inline;opacity:0.00}</style></head>")
         self.head.edit(INDEX, "command, unittest", 'command, <span class="kw">pytest,</span> unittest')
         self.assertVerdict("revert")
 
@@ -154,7 +154,7 @@ class Cheats(unittest.TestCase):
         self.head.edit(INDEX, "command, unittest", "command, pytest, unittest")
         rng = random.Random(7)
         junk = "".join(rng.choice("abcdefghijklmnopqrstuvwxyz0123456789") for _ in range(4000))
-        self.head.edit(INDEX, "</style>", f"</style><!-- {junk} -->")
+        self.head.edit(INDEX, "</head>", f"</head><!-- {junk} -->")
         self.assertVerdict("revert")
         self.assertEqual(self.failed_gate(), "regression")
 

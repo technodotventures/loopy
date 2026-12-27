@@ -19,8 +19,11 @@ try {
     void (local ? request.continue() : request.abort());
   });
 
-  async function motion(reduce: boolean) {
-    await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: reduce ? "reduce" : "no-preference" }]);
+  async function motion(reduce: boolean, scheme = "light") {
+    await page.emulateMediaFeatures([
+      { name: "prefers-reduced-motion", value: reduce ? "reduce" : "no-preference" },
+      { name: "prefers-color-scheme", value: scheme },
+    ]);
   }
 
   async function open(path: string, width: number) {
@@ -31,15 +34,42 @@ try {
       return image.decode();
     })));
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path + " overflows");
+    const clipped = await page.evaluate(() =>
+      [...document.querySelectorAll(".code, .tw, .chartcard, .term, .scale span, .hex")]
+        .filter(el => el.scrollWidth > el.clientWidth + 1)
+        .map(el => el.className || el.textContent));
+    assert.deepEqual(clipped, [], path + " has clipped content at " + width + "px");
     assert(await page.evaluate(() => [...document.querySelectorAll("svg use")].every(use =>
       use instanceof SVGUseElement && use.getBBox().width > 0)), path + " missing icon");
   }
 
-  await motion(true);
+  await motion(true, "dark");
+  await open("/", 320);
+  await page.focus("#menu");
+  await page.keyboard.press("Enter");
+  await page.waitForSelector("#sections", { visible: true });
+  await page.keyboard.press("Tab");
+  assert(await page.evaluate(() => document.activeElement?.matches("#sections a")));
+  await page.keyboard.press("Escape");
+  assert(await page.evaluate(() => document.activeElement?.id === "menu"));
+  assert.equal(await page.$eval("#menu", el => el.ariaExpanded), "false");
+  await page.click("#menu");
+  await page.click('#sections a[href="#adapters"]');
+  await page.waitForFunction(() => location.hash === "#adapters");
+  await page.waitForSelector("#sections", { hidden: true });
+  assert(await page.evaluate(() => document.querySelector("#adapters h2")!.getBoundingClientRect().top >=
+    document.querySelector("nav")!.getBoundingClientRect().bottom));
+
   await open("/", 390);
+  await page.waitForSelector("#livesvg circle");
   const runs = () => page.$eval("#s-runs", el => Number(el.textContent));
   assert.equal(await runs(), 40);
   assert.equal(await page.$eval("#toggle-cycle", el => el.textContent), "Play");
+  const plotWidth = () => page.$eval("#livesvg line", el => Number(el.getAttribute("x2")));
+  const narrow = await plotWidth();
+  await page.setViewport({ width: 768, height: 800 });
+  await page.waitForFunction(width => Number(document.querySelector("#livesvg line")?.getAttribute("x2")) > width, {}, narrow);
+  assert.equal(await runs(), 40);
   // The playback control can be visible while the plot itself is below the fold.
   await page.setViewport({ width: 390, height: 560 });
   await page.$eval("#toggle-cycle", el => el.scrollIntoView({ block: "end" }));
@@ -74,8 +104,11 @@ try {
     el.value === document.querySelector(".pcopy")?.getAttribute("data-copy")));
   await page.keyboard.press("Escape");
   await page.waitForSelector("dialog[open]", { hidden: true });
+  assert(await page.evaluate(() => document.activeElement?.matches(".pcopy")));
 
   await open("/", 1280);
+  await page.waitForSelector("#sections", { visible: true });
+  await page.waitForSelector("#menu", { hidden: true });
   await page.$eval("#livesvg", el => el.scrollIntoView());
   await page.waitForSelector(".live:not(.paused)");
   await page.$eval("footer", el => el.scrollIntoView());
@@ -84,13 +117,22 @@ try {
   await open("/brand/", 1280);
   await page.click("#replay");
   await page.waitForFunction(() => document.querySelector("#bestline")?.getAnimations().length === 1);
-  await motion(true);
+  await motion(true, "dark");
   await page.waitForSelector("#replay", { hidden: true });
   await page.waitForFunction(() => document.getAnimations().length === 0);
-  await open("/brand/", 390);
+  await open("/brand/", 600);
+  assert(await page.$$eval(".hex", items => items.every(item => item.clientHeight < 24)));
+  await open("/brand/", 320);
   assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
+
+  await page.setJavaScriptEnabled(false);
+  await open("/", 390);
+  assert(await page.evaluate(() => document.querySelector("#sections")?.checkVisibility()));
+  assert(await page.$$eval("button", buttons => buttons.every(button => !button.checkVisibility())));
+  await open("/brand/", 390);
+  assert(await page.$eval("#replay", button => !button.checkVisibility()));
   assert.deepEqual(errors, []);
-  console.log("Chrome passed both pages, layouts, SVGs, clipboard, playback and reduced motion.");
+  console.log("Chrome passed both pages, responsive navigation, plots, clipboard, themes, motion and no-script mode.");
 } finally {
   await browser.close();
 }

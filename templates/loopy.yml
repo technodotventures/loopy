@@ -6,7 +6,7 @@ project: my-project                     # TODO(human): confirm
 cadence:
   mode: scheduled                       # always-on | scheduled | manual
   every: 1w                             # weekly is the right first cadence for most projects
-  start: 2026-10-19                     # TODO(human): set to next Monday
+  start: 2027-01-04                     # TODO(human): set to next Monday
   timezone: UTC
 
 funding:

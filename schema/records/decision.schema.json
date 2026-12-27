@@ -7,10 +7,11 @@
   "required": ["type", "experiment", "verdict", "gate_trace", "decided_by", "at"],
   "properties": {
     "type": { "const": "decision" },
-    "experiment": { "type": "string" },
+    "experiment": { "type": "string", "pattern": "^exp-[A-Za-z0-9._-]+(?![\\s\\S])" },
     "verdict": { "enum": ["keep", "revert", "needs-human"] },
     "gate_trace": {
       "type": "array",
+      "minItems": 1,
       "items": {
         "type": "object",
         "required": ["gate", "ok"],
@@ -21,7 +22,7 @@
         }
       }
     },
-    "decided_by": { "type": "string", "description": "Name and version of the decide implementation, e.g. loopy-decide/0.1.0" },
+    "decided_by": { "type": "string", "pattern": "\\S", "description": "Name and version of the decide implementation, e.g. loopy-decide/0.1.0" },
     "at": { "type": "string", "format": "date-time" }
   }
 }

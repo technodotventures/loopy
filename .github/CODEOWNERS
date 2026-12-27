@@ -1,5 +1,4 @@
-# Loopy runs on this repo. These paths decide how the loop is scored and governed,
-# so a code owner must approve every change to them, whoever (or whatever) wrote it.
+# GitHub requests reviews from these owners. Approval is optional on main.
 # TODO(human): confirm the owners; they should match funding.approvers in loopy.yml.
 
 loopy.yml                @techno-optimus @rohamgoudarz
@@ -14,7 +13,7 @@ loopy.yml                @techno-optimus @rohamgoudarz
 /tests/                  @techno-optimus @rohamgoudarz
 /brand/                  @techno-optimus @rohamgoudarz
 
-# Website paths that need sign-off.
+# Website domain and brand assets.
 /docs/CNAME              @techno-optimus @rohamgoudarz
 /docs/brand/             @techno-optimus @rohamgoudarz
 

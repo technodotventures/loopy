@@ -51,10 +51,10 @@ One file, `loopy.yml`, declares the whole loop: cadence, budget, sources, what a
 ## Guardrails
 
 - **Humans own the scorer.** Agents can never edit the evaluators, gates, budget or manifest.
-- **Budgets are hard caps** per experiment, per cycle and per day.
+- **The runner must enforce spending limits** before and during each run. The reference tools check one experiment against the configured caps. Your runner must account for earlier spending across experiments, cycles and days.
 - **Every change has a reason**, linked back to the signals that caused it.
-- **Draft PRs only, no auto-merge by default.** Branch protection and code owners enforce it, even if Loopy has a bug.
-- **No third-party product required.** A git repo and cron are enough. GitHub Agentic Workflows, Claude Code and Codex plug in as adapters.
+- **Experiments open as draft PRs.** Auto-merge is off by default. To enforce review in GitHub, enable required code owner approval in your branch rules.
+- **Run locally or on GitHub.** Give the stage prompts to your coding agent or use the GitHub Agentic Workflows templates.
 
 ## What's in this repo
 
@@ -87,7 +87,9 @@ More badges in [`brand/`](brand/).
 
 ## Status
 
-v0.1 is a draft spec with schemas, templates and a reference gate. The `loopy` CLI lands in v0.2. See the [roadmap](SPEC.md#13-roadmap).
+v0.1 is a draft. This repository includes the Python reference tools, [local stage prompts](templates/dot-loopy/stages/) and a [GitHub Actions binding](templates/gh-aw/). The [roadmap](SPEC.md#13-roadmap) covers the CLI and dedicated adapters.
+
+To check a manifest locally, follow the [development setup](CONTRIBUTING.md#send-a-pull-request), then run `python tools/validate.py path/to/loopy.yml`. Validation does not start a cycle.
 
 Requests and ideas are welcome: open an issue with the **Loopy request** form and the loop will pick it up.
 

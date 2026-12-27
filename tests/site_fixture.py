@@ -15,6 +15,8 @@ class Site:
         root.mkdir(exist_ok=True)
         for name in ("SPEC.md", "README.md", "AGENTS.md", "loopy.yml"):
             shutil.copyfile(ROOT / name, root / name)
+        (root / "templates").mkdir()
+        shutil.copyfile(ROOT / "templates/loopy.yml", root / "templates/loopy.yml")
         for name in ("docs", "examples", "brand", ".loopy/evaluators"):
             shutil.copytree(ROOT / name, root / name, ignore=shutil.ignore_patterns("__pycache__"))
 

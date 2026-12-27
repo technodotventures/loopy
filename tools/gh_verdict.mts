@@ -27,7 +27,7 @@ type Decision = {
   decided_by: string;
 };
 
-const verdicts = ["keep", "revert", "needs-human"];
+const verdictLabels = ["loopy:keep", "loopy:revert", "loopy:needs-human"];
 
 export function experiment({ pulls, issues }: Client, { repo, payload }: Context) {
   const expected = payload.pull_request;
@@ -38,14 +38,13 @@ export function experiment({ pulls, issues }: Client, { repo, payload }: Context
     const { data: pr } = await pulls.get(pull);
     if (pr.state !== "open" || pr.head.sha !== expected.head.sha || pr.base.sha !== expected.base.sha ||
         pr.head.ref !== expected.head.ref || pr.base.ref !== expected.base.ref) return;
-    const labels = new Set(pr.labels.map(label => label.name));
+    const labels = new Set(pr.labels.map(label => label.name.toLowerCase()));
     if (labels.has("loopy:experiment")) return labels;
   }
 
   async function retirePrevious() {
     let labels = await currentLabels();
-    for (const verdict of verdicts) {
-      const name = "loopy:" + verdict;
+    for (const name of verdictLabels) {
       if (!labels?.has(name)) continue;
       await issues.removeLabel({ ...issue, name });
       labels = await currentLabels();
@@ -59,7 +58,8 @@ export function experiment({ pulls, issues }: Client, { repo, payload }: Context
     },
 
     async publish({ verdict, gate_trace, decided_by }: Decision) {
-      if (!verdicts.includes(verdict)) throw new Error("Invalid verdict");
+      const label = "loopy:" + verdict;
+      if (!verdictLabels.includes(label)) throw new Error("Invalid verdict");
       const rows = gate_trace.map(({ gate, ok, detail }) =>
         [gate, ok ? "pass" : "fail", detail].join(" | ").replaceAll("~", "∼").replace(/[\r\n]/g, " ").slice(0, 4000));
       const body = [
@@ -74,10 +74,11 @@ export function experiment({ pulls, issues }: Client, { repo, payload }: Context
       if (!await currentLabels()) return;
       await issues.createComment({ ...issue, body });
       if (!await retirePrevious()) return;
-      await issues.addLabels({ ...issue, labels: ["loopy:" + verdict] });
-      if (verdict === "revert" && (await currentLabels())?.has("loopy:revert")) {
-        await pulls.update({ ...pull, state: "closed" });
-      }
+      await issues.addLabels({ ...issue, labels: [label] });
+      if (verdict !== "revert") return;
+      const labels = await currentLabels();
+      if (!labels?.has(label) || verdictLabels.some(name => name !== label && labels.has(name))) return;
+      await pulls.update({ ...pull, state: "closed" });
     },
   };
 }

@@ -23,9 +23,29 @@ Reference workflows for running a Loopy loop on [GitHub Agentic Workflows](https
 
 These templates target [gh-aw v1.4.8](https://github.com/github/gh-aw/releases/tag/v1.4.8). Compile after changing a source or shared prompt. Review changes to actions and secret references before committing the generated files. Listen and Report run on their schedules. Dispatch Propose and Prove manually.
 
+## Intake
+
+Listen runs weekly on Monday at 00:17 UTC and can also be dispatched manually. It batches new requests so opening or labelling an issue does not start a paid agent run.
+
+For an approved always-on loop, replace `schedule` under `on` in `loopy-listen.md` with a [label trigger](https://github.github.com/gh-aw/reference/triggers/#filtering-with-labels-names) and keep `workflow_dispatch` for manual runs.
+
+```yaml
+on:
+  issues:
+    types: [labeled]
+    names: ["loopy:request"]
+  workflow_dispatch:
+```
+
+Tell Listen to triage only issue `#${{ github.event.issue.number }}` on issue events. Enforce the per-user rate limit and available budget before starting the agent. Each new application of the label can trigger another run.
+
 ## Experiment records
 
-Dispatch Prove on the default branch with the proposal issue number. Keep the issue title in the form `[proposal] prop-2-1: short description`. Decide uses the issue number in the branch name to recover the proposal ID. Keep the gh-aw execution marker in the draft PR description so Decide can check the run and its usage artifact. The token total includes input, output, cache reads and cache writes. If you cap dollars per experiment, supply verified dollar usage from your runner too.
+Dispatch Prove on the default branch with the number of an issue labelled `loopy:proposal`. Keep the issue title in the form `[proposal] prop-2-1: short description`. Decide uses the issue number in the branch name to recover the proposal ID.
+
+Keep the gh-aw execution marker in the draft PR description. If gh-aw opens a fallback issue, use its comparison link to open a draft PR from the pushed branch. Copy the original description including the marker and add the `loopy:experiment` label. Decide checks the PR or fallback issue against the run’s recorded output.
+
+The token total includes input, output, cache reads and cache writes for both the coding agent and the threat detection model. Decide stops if the run lacks usage evidence. If you cap dollars per experiment, supply verified dollar usage from your runner too.
 
 Update a stale experiment branch with the current base before scoring. Decide verifies the committed manifest and requires clean checkouts. Ignore Python caches and generated build files in Git. For Bun projects use a `node_modules` ignore pattern that covers both the directory and the dependency link used in CI.
 

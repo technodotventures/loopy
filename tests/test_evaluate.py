@@ -5,12 +5,13 @@ import tempfile
 import unittest
 from datetime import datetime
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOLS = ROOT / "tools"
 
 sys.path.insert(0, str(TOOLS))
-from evaluate import cycle_number, run_one
+from evaluate import MAX_RESULT_BYTES, cycle_number, run_one, score
 from loopylib import validate
 
 MANIFEST = """loopy: "0.1"
@@ -93,31 +94,29 @@ class EndToEnd(unittest.TestCase):
             check=True,
         )
         exp = json.loads(ev.stdout)
-        p = self.root / "exp.json"
-        p.write_text(ev.stdout)
-        dc = subprocess.run(
+        (self.root / "exp.json").write_text(ev.stdout)
+        dc = self.run_decide("--commits", exp["base_commit"], exp["commit"], "--out", self.root / "ledger")
+        self.assertIn(dc.returncode, [0, 1, 2], dc.stderr)
+        decision = json.loads(dc.stdout)
+        self.assertEqual(json.loads((self.root / "ledger").read_text()), decision)
+        return exp, decision, dc.returncode
+
+    def run_decide(self, *extra):
+        return subprocess.run(
             [
                 sys.executable,
                 TOOLS / "decide.py",
                 "--manifest",
                 self.base / "loopy.yml",
                 "--experiment",
-                p,
-                "--commits",
-                exp["base_commit"],
-                exp["commit"],
-                "--out",
-                self.root / "ledger",
+                self.root / "exp.json",
+                *extra,
             ],
             capture_output=True,
             text=True,
             check=False,
             cwd=self.head,
         )
-        self.assertIn(dc.returncode, [0, 1, 2], dc.stderr)
-        decision = json.loads(dc.stdout)
-        self.assertEqual(json.loads((self.root / "ledger").read_text()), decision)
-        return exp, decision, dc.returncode
 
     def test_improvement_kept(self):
         self.change("src/value.txt", "2.0")
@@ -139,20 +138,7 @@ class EndToEnd(unittest.TestCase):
         self.run_loop()
         for tokens in [False, -1, 0.1, 1]:
             with self.subTest(tokens=tokens):
-                result = subprocess.run(
-                    [
-                        sys.executable,
-                        TOOLS / "decide.py",
-                        "--manifest",
-                        self.base / "loopy.yml",
-                        "--experiment",
-                        self.root / "exp.json",
-                        "--runner-usage",
-                        json.dumps({"minutes": 0, "tokens": tokens}),
-                    ],
-                    check=False,
-                    capture_output=True,
-                )
+                result = self.run_decide("--runner-usage", json.dumps({"minutes": 0, "tokens": tokens}))
                 self.assertEqual(result.returncode, 3)
                 self.assertIn("runner tokens", json.loads(result.stderr)["error"])
 
@@ -181,6 +167,16 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(exp["status"], "over_budget")
         self.assertEqual(exp["evaluator_results"], {})
         self.assertEqual((decision["verdict"], code), ("revert", 1))
+
+    def test_exceeding_the_cycle_dollar_cap_skips_scoring(self):
+        self.change("src/value.txt", "2.0")
+        usage = self.root / "usage.json"
+        usage.write_text('{"tokens":1,"minutes":0,"usd":1.01}')
+        exp, decision, code = self.run_loop("--usage", usage)
+        self.assertEqual(exp["status"], "over_budget")
+        self.assertFalse(exp["evaluator_results"])
+        self.assertEqual((decision["verdict"], code), ("revert", 1))
+        self.assertIn("per_cycle.usd", decision["gate_trace"][-1]["detail"])
 
     def test_exhausting_the_clock_does_not_start_a_command(self):
         self.change("src/value.txt", "2.0")
@@ -233,6 +229,18 @@ class EndToEnd(unittest.TestCase):
         self.update_base(".loopy/evaluators/score.py", SCORE + "# changed baseline", sync=False)
         self.assert_invalid_checkout("must include the selected base")
 
+    def test_git_failure_is_one_json_error(self):
+        empty = self.root / "empty"
+        git("init", "-q", "-b", "main", empty, cwd=self.root)
+        self.assert_invalid_checkout("Git checkout with a commit", "--head", empty)
+        self.change("src/value.txt", "2")
+        exp, _, _ = self.run_loop()
+        exp["commit"] = "0" * 40
+        (self.root / "exp.json").write_text(json.dumps(exp))
+        result = self.run_decide("--commits", exp["base_commit"], exp["commit"])
+        self.assertEqual(result.returncode, 3)
+        self.assertIn("ancestry", json.loads(result.stderr)["error"])
+
     def test_manifest_must_match_selected_base(self):
         self.change("src/value.txt", "2")
         other = self.root / "alternative.yml"
@@ -261,6 +269,7 @@ class Measurements(unittest.TestCase):
         for output in [
             '{"pass":"false"}',
             '{"pass":false,"pass":true}',
+            '{"pass":true,"error":"failed to run"}',
             '{"pass":true,"value":true}',
             '{"pass":true,"value":1e400}',
             '{"pass":true}\n{broken',
@@ -278,6 +287,29 @@ print("    ")'"""
         self.assertEqual(run_one(command, ROOT, 3), {"pass": True, "metric": "score", "value": 3})
         self.assertFalse(run_one("printf '{\"pass\":false}\\n \t\\n'", ROOT, 3)["pass"])
         self.assertTrue(run_one("printf '{\"pass\":false}\\nfinished'", ROOT, 3)["pass"])
+
+    def test_json_looking_logs_are_bounded_without_accepting_truncated_results(self):
+        command = f"""python -c 'import json
+print(json.dumps({{"pass": True}}) + " " * {MAX_RESULT_BYTES} + "!")'"""
+        self.assertEqual(run_one(command, ROOT, 3), {"pass": False, "error": "JSON result exceeds 1 MiB"})
+        self.assertEqual(run_one(command + """; echo '{"pass":true}'""", ROOT, 3), {"pass": True})
+
+    def test_timed_out_evaluator_is_identified(self):
+        manifest = {
+            "budget": {"per_experiment": {"minutes": 1}},
+            "gates": {"primary": "score"},
+            "evaluators": [{"id": "score", "run": "measure"}],
+        }
+        baseline = {"metric": "score", "value": 1, "pass": True}
+        for results, timeout, status, error in [
+            ([], 5, "timeout", "baseline timeout"),
+            ([baseline], 90, "over_budget", "timeout"),
+        ]:
+            exp = {"usage": {"minutes": 0}, "evaluator_results": {}}
+            with patch("evaluate.run_one", side_effect=[*results, {"pass": False, "error": "timeout"}]):
+                score(manifest, exp, ROOT, ROOT, timeout)
+            self.assertEqual(exp["status"], status)
+            self.assertEqual(exp["evaluator_results"]["score"], {"pass": False, "error": error})
 
     def test_timeout(self):
         for command in ("sleep 10", "exec 1>&-; sleep 10", "while true; do echo busy; done"):

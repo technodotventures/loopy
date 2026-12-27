@@ -116,7 +116,7 @@ class SiteScore(unittest.TestCase):
     def test_css_contrast_is_checked_in_both_themes(self):
         style = self.root / "docs/common.css"
         original = style.read_text()
-        for color, background in [("#6A5A77", "#EFEAF4"), ("#A493AF", "#1B1320")]:
+        for color, background in [("#6a5a77", "#efeaf4"), ("#a493af", "#1b1320")]:
             style.write_text(original.replace(color, background))
             result, _ = self.score("--category", "a11y")
             self.assertLess(result["value"], 100)
@@ -149,7 +149,7 @@ class SiteScore(unittest.TestCase):
         self.assertLess(self.score("--category", "a11y")[0]["value"], 100)
 
     def test_external_script_motion_is_checked(self):
-        page = self.root / "docs/brand/index.html"
+        page = self.root / "docs/brand/brand.css"
         page.write_text(page.read_text().replace("prefers-reduced-motion", "unknown"))
         self.assertEqual(self.score("--category", "a11y")[0]["value"], 100)
         script = page.with_name("replay.js")

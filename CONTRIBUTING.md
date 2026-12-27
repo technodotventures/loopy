@@ -10,7 +10,7 @@ Open an issue with the **Loopy request** form. Ideas, feedback, papers and integ
 
 Small fixes (typos, broken links, schema bugs) are welcome as normal PRs. For anything that changes the protocol itself, open a request first so it can be discussed.
 
-Use Python 3.12 or newer, Bun and Node 26. From the repo root, run
+Use Python 3.12 or newer, the Bun version pinned in [package.json](package.json) and Node 26. From the repo root, run
 
 ```bash
 python3 -m venv .venv
@@ -22,9 +22,9 @@ bun run check
 
 The check runs Ruff, Oxlint, Pyright, TypeScript, manifest validation and the Python and Bun tests. CI also runs `bun run test:browser` against both pages in Chrome. For website changes, run the browser tests and `python .loopy/evaluators/lighthouse.py` locally. See [the local run instructions](.loopy/RUNNING.md).
 
-## What stays human
+## Reviews and releases
 
-Changes to `SPEC.md`, `schema/`, `tools/decide.py` and the `brand/` assets need a review from the Techno Ventures team, whoever (or whatever) wrote them. Releases are always cut and signed by a person.
+Merging into `main` requires a pull request and a passing `check` job. GitHub requests reviews from the [code owners](.github/CODEOWNERS) for matching paths. Approval is optional. Loopy experiments still follow the [sign-off rules](loopy.yml). Only a person can sign and publish a release.
 
 ## Licence
 

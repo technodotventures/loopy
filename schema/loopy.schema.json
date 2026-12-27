@@ -7,17 +7,22 @@
   "required": ["loopy", "project", "cadence", "funding", "budget", "targets", "evaluators", "gates", "runner"],
   "additionalProperties": false,
   "$defs": {
-    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$" },
-    "duration": { "type": "string", "pattern": "^[1-9][0-9]*[hdw]$", "description": "e.g. 1h, 1d, 3d, 1w" },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*(?![\\s\\S])" },
+    "duration": { "type": "string", "pattern": "^[1-9][0-9]*[hdw](?![\\s\\S])", "description": "e.g. 1h, 1d, 3d, 1w" },
     "tokens": {
       "description": "Token count, as a number or with a k/M suffix (400k, 20M)",
       "oneOf": [
         { "type": "integer", "minimum": 1 },
-        { "type": "string", "pattern": "^[1-9][0-9]*(\\.[0-9]+)?[kM]?$" }
+        { "type": "string", "pattern": "^[1-9][0-9]*(\\.[0-9]+)?[kM]?(?![\\s\\S])" }
       ]
     },
     "usd": { "type": "number", "exclusiveMinimum": 0 },
-    "globs": { "type": "array", "items": { "type": "string", "pattern": "\\S" }, "uniqueItems": true },
+    "globs": {
+      "description": "Paths relative to the repository root, without a leading / or ./ prefix. Use dir/** for a tree. A single * or ? stays within one path component.",
+      "type": "array",
+      "items": { "type": "string", "pattern": "\\S" },
+      "uniqueItems": true
+    },
     "adapterRef": {
       "type": "object",
       "required": ["adapter"],
