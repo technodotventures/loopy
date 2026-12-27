@@ -203,12 +203,13 @@ def touches_protected(path: str, patterns: Iterable[str]) -> bool:
     for pattern in patterns:
         if glob_to_regex(pattern).fullmatch(path):
             return True
+        tree_root = pattern.removesuffix("/**")
         while "/" in pattern:
-            pattern, _, leaf = pattern.rpartition("/")
+            pattern = pattern.rpartition("/")[0]
             # Protect named parents and the root of a /** tree. A wildcard parent
             # alone would make **/tests/*.py freeze every file in the repository.
             parent = pattern.rpartition("/")[2]
-            if leaf != "**" and ("*" in parent or "?" in parent):
+            if pattern != tree_root and ("*" in parent or "?" in parent):
                 continue
             if glob_to_regex(pattern).fullmatch(path):
                 return True

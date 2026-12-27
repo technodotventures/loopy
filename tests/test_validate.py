@@ -159,6 +159,14 @@ class Validator(unittest.TestCase):
             self.assertIn("frozen", blocked_paths([path], targets))
         self.assertEqual(blocked_paths(["src/app/fixtures.py"], targets), "")
 
+    def test_internal_globstar_does_not_freeze_unrelated_files(self):
+        targets = {"editable": ["src/**"], "frozen": ["src/*/**/config.yml"]}
+        for path in ("src/app/config.yml", "src/app/lib/config.yml"):
+            self.assertIn("frozen", blocked_paths([path], targets))
+        self.assertEqual(blocked_paths(["src/readme.md"], targets), "")
+        targets["frozen"] = ["src/*/**"]
+        self.assertIn("frozen", blocked_paths(["src/app"], targets))
+
     def test_invalid_manifest_values_are_rejected(self):
         for old, new, reason in [
             ("project: tiny-lib", "project: tiny-lib\nproject: another", "duplicate key"),
