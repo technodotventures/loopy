@@ -1,11 +1,11 @@
 {
   "loopy": "0.1",
   "project": "loopy",
-  "generated": "2026-12-14T00:00:00+11:00",
+  "generated": "2026-12-27T00:00:00+11:00",
   "cycle": {
-    "number": 2,
-    "start": "2026-12-07T00:00:00+11:00",
-    "end": "2026-12-14T00:00:00+11:00",
+    "number": 3,
+    "start": "2026-12-14T00:00:00+11:00",
+    "end": "2026-12-21T00:00:00+11:00",
     "stage": "report",
     "budget": {
       "used_usd": 0,
@@ -24,6 +24,24 @@
       "actor": "gate",
       "text": "Kept: embed mask images once (proposal #13, PR #19 merged)",
       "url": "https://github.com/technodotventures/loopy/pull/19"
+    },
+    {
+      "at": "2026-12-26T15:10:30+11:00",
+      "actor": "agent",
+      "text": "Merged: cycle 2 report and lessons (PR #21)",
+      "url": "https://github.com/technodotventures/loopy/pull/21"
+    },
+    {
+      "at": "2026-12-26T15:10:29+11:00",
+      "actor": "maintainer",
+      "text": "Merged: Loopy tools, workflows and site modernized, with the cycle 2 report (PR #23)",
+      "url": "https://github.com/technodotventures/loopy/pull/23"
+    },
+    {
+      "at": "2026-12-27T18:38:10+11:00",
+      "actor": "maintainer",
+      "text": "Merged: site modernized, record validation and workflow accounting (PR #24). Primary on main reads 100.0.",
+      "url": "https://github.com/technodotventures/loopy/pull/24"
     }
   ],
   "board": [],
@@ -43,6 +61,10 @@
     },
     {
       "cycle": 2,
+      "primary": 95.62
+    },
+    {
+      "cycle": 3,
       "primary": 95.62
     }
   ],
