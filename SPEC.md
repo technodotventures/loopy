@@ -311,13 +311,17 @@ The GitHub binding maps `loopy.yml` onto five workflow files: four agent stages 
 
 | Loopy stage | Workflow | Trigger | Allowed writes (safe outputs) | Limits from the manifest |
 | --- | --- | --- | --- | --- |
-| Listen + triage | `loopy-listen.md` | cycle clock; issues labelled `loopy:request` (always on) | `add-labels`, `add-comment`, `create-issue` | `max-turns`, per-user rate limit |
-| Propose | `loopy-propose.md` | dispatched by listen | `create-issue` (proposal), `dispatch-workflow` | per-cycle share |
-| Prove | `loopy-prove.md` | dispatched once per picked proposal | `create-pull-request` (draft), `add-comment` | `per_experiment` → `timeout-minutes` |
-| Decide | `loopy-decide.yml` (plain Actions, no agent) | a `loopy/*` PR labelled `loopy:experiment` opens or updates | labels `loopy:keep` / `loopy:revert` / `loopy:needs-human`, closes reverted PRs | none: no model calls |
-| Report | `loopy-report.md` | cycle clock, or budget exhausted | `create-discussion` (cycle report), `create-pull-request` (ledger, lessons, feed) | small fixed share |
+| Listen + triage | `loopy-listen.md` | weekly by default, optional labelled intake for always-on loops | `add-labels`, `add-comment`, `create-issue` | per-user rate limit for community requests |
+| Propose | `loopy-propose.md` | manual dispatch after Listen | `create-issue` (proposal), `add-comment` | per-cycle share |
+| Prove | `loopy-prove.md` | manual dispatch per picked proposal | `create-pull-request` (draft), `add-comment` | `per_experiment` → `timeout-minutes` |
+| Decide | `loopy-decide.yml` (plain Actions, no agent) | a same-repository `loopy/prop-*` PR opens or updates with the `loopy:experiment` label | labels `loopy:keep` / `loopy:revert` / `loopy:needs-human`, closes reverted PRs | experiment usage, no model calls |
+| Report | `loopy-report.md` | cycle clock or manual dispatch | `create-discussion` (cycle report), `create-pull-request` (report, lessons, feed) | small fixed share |
 
-**Decide runs in two jobs.** The first checks out the current version and the candidate with a read-only token and no secrets, and re-runs the non-sealed evaluators on both; the agent's own numbers are never used. The second never runs candidate code: it works out the diff from git itself, so a candidate can't hide a frozen path, applies the gates with `tools/decide.py`, and labels the PR. Evaluators still execute the candidate's code, so keep them free of secrets and network access they don't need.
+The starter workflows use timeouts and safe output limits. Runners must track total usage across jobs and enforce the remaining budget before dispatching paid work.
+
+**The reference Decide workflow separates scoring from PR writes.** Prepare clears old verdict labels. Score verifies the Prove run and its usage, checks out both revisions with read-only permissions and re-runs the non-sealed evaluators. It measures the baseline for each scored metric and runs pass/fail checks on the candidate. Keep secrets and unnecessary network access out of this job.
+
+Verdict runs only trusted base code. It verifies the commits and runner usage, recomputes the diff in Git and calls `tools/decide.py`. Before writing to the PR it checks that the base and head still match. A maintainer reviews the resulting experiment and decision artifacts for the append-only ledger.
 
 **Labels are the state machine.** `loopy:signal` → `loopy:proposal` → `loopy:experiment` → `loopy:keep` or `loopy:revert` → `loopy:shipped`, plus `loopy:needs-human`, `loopy:request` for public intake and `loopy:source/<id>` on every signal. The full set is in [`templates/labels.yml`](templates/labels.yml). A GitHub Projects board with one column per stage mirrors the labels, and any other board can be built from them.
 

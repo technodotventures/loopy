@@ -10,7 +10,7 @@ Open an issue with the **Loopy request** form. Ideas, feedback, papers and integ
 
 Small fixes (typos, broken links, schema bugs) are welcome as normal PRs. For anything that changes the protocol itself, open a request first so it can be discussed.
 
-Use Python 3.12 or newer, Bun and Node 26. From the repo root, run
+Use Python 3.12 or newer, the Bun version pinned in [package.json](package.json) and Node 26. From the repo root, run
 
 ```bash
 python3 -m venv .venv
@@ -24,7 +24,7 @@ The check runs Ruff, Oxlint, Pyright, TypeScript, manifest validation and the Py
 
 ## What stays human
 
-Changes to `SPEC.md`, `schema/`, `tools/decide.py` and the `brand/` assets need a review from the Techno Ventures team, whoever (or whatever) wrote them. Releases are always cut and signed by a person.
+The [code owners](.github/CODEOWNERS) review changes to the protocol, tools, workflows, tests, templates and brand assets. Only a person can sign and publish a release.
 
 ## Licence
 

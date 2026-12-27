@@ -2,9 +2,7 @@
 # Loopy stage 1: Listen + triage. Reference template, see README.md.
 on:
   schedule:
-    - cron: "17 21 * * *"        # daily; the stage exits early unless a new cycle or new signals are due
-  issues:
-    types: [opened, labeled]     # always-on intake for issues labelled loopy:request
+    - cron: "17 0 * * 1"         # Monday UTC, matching the starter manifest
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,4 +31,4 @@ safe-outputs:
 
 Follow `.loopy/stages/listen.md`.
 
-Triggered by: ${{ github.event_name }}. If this run came from an issue, triage only issue #${{ github.event.issue.number }}, and only if it carries the `loopy:request` label. Respect `budget.per_user` in `loopy.yml` for its author.
+Respect `budget.per_user` in `loopy.yml` for each author.

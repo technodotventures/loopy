@@ -13,7 +13,7 @@ function fixture() {
   };
   const issues = {
     removeLabel: async ({ name }: { name: string }) => {
-      pr.labels = pr.labels.filter(item => item.name !== name);
+      pr.labels = pr.labels.filter(item => item.name.toLowerCase() !== name.toLowerCase());
     },
     addLabels: async ({ labels }: { labels: string[] }) => {
       pr.labels.push(...labels.map(name => ({ name })));
@@ -40,6 +40,13 @@ test("a failed rescore cannot leave the previous verdict in place", async () => 
   pr.labels.push({ name: "loopy:keep" }, { name: "loopy:needs-human" });
   await prepare();
   expect(labels()).toEqual(["loopy:experiment", "bug"]);
+});
+
+test("label matching follows GitHub's case-insensitive workflow conditions", async () => {
+  const { pr, prepare, labels } = fixture();
+  pr.labels = [{ name: "Loopy:Experiment" }, { name: "Loopy:Keep" }];
+  await prepare();
+  expect(labels()).toEqual(["Loopy:Experiment"]);
 });
 
 for (const verdict of ["keep", "needs-human", "revert"]) {
@@ -80,6 +87,15 @@ test("a push during the comment stops the label and close", async () => {
 test("a push after labeling stops the close", async () => {
   const { pr, publish, issues } = fixture();
   issues.addLabels = async () => { pr.head.sha = "updated"; };
+  await publish("revert");
+  expect(pr.state).toBe("open");
+});
+
+test("a conflicting verdict added concurrently prevents closing the PR", async () => {
+  const { pr, publish, issues } = fixture();
+  issues.addLabels = async () => {
+    pr.labels.push({ name: "loopy:revert" }, { name: "loopy:needs-human" });
+  };
   await publish("revert");
   expect(pr.state).toBe("open");
 });
