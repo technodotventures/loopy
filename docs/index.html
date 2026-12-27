@@ -1,266 +1,394 @@
 <!doctype html>
 <html lang="en-AU">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="An open protocol for autonomous research loops. Agents propose changes, plain code keeps only what beats the record, within a budget you set.">
-<meta property="og:title" content="Loopy · Every loop, autonomous evolution.">
-<meta property="og:description" content="An open protocol for autonomous research loops. Agents propose changes, plain code keeps only what beats the record, within a budget you set.">
-<meta property="og:url" content="https://loopy.systems/">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Loopy">
-<meta property="og:image" content="https://loopy.systems/og.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Loopy: every loop, autonomous evolution.">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="canonical" href="https://loopy.systems/">
-<meta name="theme-color" content="#EFEAF4" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1B1320" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<title>Loopy · the open protocol for self-improving projects</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Geist:wght@500..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="common.css">
-<style>
-/* projects */
-.projects{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-@media (max-width:860px){.projects{grid-template-columns:1fr}}
-.proj{border-radius:6px;padding:clamp(24px,3.5vw,40px);display:grid;gap:18px;align-content:start;min-width:0}
-.proj.sm{background:#0E2125;color:#F0F4F5;font-family:"Geist",ui-sans-serif,system-ui,sans-serif}
-.proj.ex{background:#100E0B;color:#F3EBDD}
-.proj.lp{background:#2B1A33;color:#EFEAF4;grid-column:1/-1}
-.lpwm{display:block;height:40px;width:auto}
-.proj .plinks{display:flex;gap:10px;flex-wrap:wrap}
-.pbrand{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.smlock{display:inline-flex;align-items:center;gap:12px}
-.smlock svg{width:28px;height:28px}
-.smwm{font:620 30px "Geist",ui-sans-serif,system-ui,sans-serif;letter-spacing:-.055em;display:inline-flex;align-items:baseline}
-.smwm::after{content:"";display:inline-block;width:.44em;height:.22em;background:#FA502E;margin-left:.08em}
-.exlogo{display:block;height:38px;aspect-ratio:800/173;background:#E2C77F;mask:url(expresso.png) center/contain no-repeat}
-.pstate{display:inline-flex;align-items:center;gap:8px;font:500 12px var(--mono);border:1px solid currentColor;border-radius:999px;padding:6px 11px;opacity:.9}
-.pstate i{width:7px;height:7px;border-radius:50%;background:var(--amber);animation:pulse 1.6s infinite}
-.ptag{margin:0;font-size:20px;line-height:1.3}
-.proj dl{margin:0;display:grid;gap:0;border-top:1px solid rgba(255,255,255,.14)}
-.proj dl div{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.14);font-size:14px}
-.proj dt{font:12px var(--mono);opacity:.6;padding-top:2px}
-.proj dd{margin:0}
-.proj .plink{justify-self:start;display:inline-flex;align-items:center;gap:8px;font:500 14px var(--mono);color:inherit;text-decoration:none;border:1px solid rgba(255,255,255,.28);border-radius:4px;padding:10px 14px;min-height:44px;transition:background .15s,border-color .15s}
-.proj .plink:hover,.proj .plink:focus-visible{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.6)}
-.proj .plink span{transition:transform .15s}.proj .plink:hover span{transform:translate(2px,-2px)}
-@media (prefers-reduced-motion:reduce){.pstate i{animation:none}}
-html{scroll-padding-top:72px}
-.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--grid-strong)}
-.nav .wrap{display:flex;align-items:center;gap:28px;height:64px}
-.nav .wrap::before{display:none}
-.nav .brand svg{width:96px}
-.nav ul{display:flex;gap:22px;list-style:none;margin:0;padding:0;font-size:14px}
-.nav ul a{color:var(--quiet);text-decoration:none}.nav ul a:hover{color:var(--ink)}
-.nav .r{margin-left:auto;display:flex;gap:10px;align-items:center}
-@media (max-width:1100px){.nav ul{display:none}}
-.btn{font:500 14px var(--sans);padding:10px 16px;border-radius:3px;text-decoration:none;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--ink);white-space:nowrap}
-.btn-ink{background:var(--ink);color:var(--paper)}.btn-ink:hover{background:color-mix(in srgb,var(--ink) 85%,var(--amber))}
-.btn-line{color:var(--ink)}.btn-line:hover{background:var(--card)}
-.btn:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
-.btn svg{width:16px;height:16px}
-.hero{padding-block:88px 56px}
-.hero h1{font-family:var(--display);font-weight:500;font-size:clamp(52px,8vw,112px);line-height:.95;letter-spacing:-.03em;margin:0 0 28px;max-width:12ch}
-.hero .sub{font-size:clamp(18px,1.7vw,21px);color:var(--quiet);max-width:52ch;margin:0 0 32px}
-.hero .row{margin-bottom:8px}
-.copy{font:500 12px var(--mono);background:color-mix(in srgb,var(--paper) 14%,var(--ink));color:var(--paper);border:0;padding:12px 14px;cursor:pointer;align-self:stretch}
-.copy:focus-visible{outline:2px solid var(--amber);outline-offset:-2px}
-.asklbl{font:500 12px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--quiet);margin:0 0 10px}
-.askrow{align-items:stretch}
-.askrow .btn{height:56px;padding-inline:20px}
-.prompt{flex:0 1 880px;min-width:0;min-height:56px;display:flex;align-items:center;gap:12px;background:var(--ink);color:var(--paper);border-radius:4px;padding:8px 8px 8px 18px}
-.prompt p{margin:0;max-width:none;flex:1;min-width:0;font:14px/1.5 var(--mono);overflow-wrap:anywhere}
-.prompt p span{color:var(--amber);margin-right:10px}
-.prompt .pcopy{flex:none;align-self:center;display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 14px;border-radius:3px;font:500 13px var(--sans);background:color-mix(in srgb,var(--paper) 14%,var(--ink))}
-.prompt .pcopy:hover{background:color-mix(in srgb,var(--paper) 22%,var(--ink))}
-.prompt .pcopy svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
-.prompt .pcopy em{font-style:normal}
-.end .asklbl{color:color-mix(in srgb,var(--paper) 65%,var(--ink))}
-.end .prompt{background:color-mix(in srgb,var(--paper) 10%,var(--ink))}
-@media (max-width:620px){.prompt{flex-basis:100%;padding-left:14px}.prompt p{font-size:12.5px}.prompt p span{margin-right:6px}.prompt .pcopy{width:40px;padding:0;justify-content:center}.prompt .pcopy em{display:none}.askrow .btn{height:48px}}
-.bnames{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:28px 0 12px}
-.bnames div{border-left:2px solid var(--amber);padding:2px 0 2px 14px;display:grid;gap:2px}
-.bnames b{font:500 17px var(--display)}.bnames span{font-size:14px;color:var(--quiet)}
-.badges{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.bt{border:1px solid var(--grid-strong);border-radius:4px;overflow:hidden;background:var(--card)}
-.bprev{display:grid;place-items:center;min-height:120px;padding:20px}
-.bt.dark .bprev{background:repeating-linear-gradient(0deg,transparent 0 15px,var(--grid) 15px 16px),repeating-linear-gradient(90deg,transparent 0 15px,var(--grid) 15px 16px),var(--paper)}
-.bt.light .bprev{background:#2B1A33}
-.bprev img{display:block;max-width:100%;height:34px;width:auto}
-.bmeta{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px 10px 16px;border-top:1px solid var(--grid-strong);font:12px var(--mono);color:var(--quiet);text-transform:uppercase;letter-spacing:.06em}
-.bbtn{display:flex;gap:6px}
-.bbtn .copy{border-radius:3px;padding:7px 10px;text-transform:none;letter-spacing:0}
-@media (max-width:760px){.bnames,.badges{grid-template-columns:1fr}}
-.live{margin-top:56px;background:var(--card);border:1px solid var(--grid-strong);border-radius:4px;overflow:hidden}
-.livehead{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 20px;border-bottom:1px solid var(--grid-strong);font:13px var(--mono);color:var(--quiet)}
-.livehead .on{display:inline-flex;align-items:center;gap:8px;color:var(--ink)}
-.livehead .on i{width:8px;height:8px;border-radius:50%;background:var(--amber);animation:pulse 1.6s infinite}
-@keyframes pulse{50%{opacity:.3}}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--grid-strong)}
-.stats > div{padding:16px 20px;border-left:1px solid var(--grid-strong)}
-.stats > div:first-child{border-left:0}
-.stats b{display:block;font:500 26px var(--display);font-variant-numeric:tabular-nums}
-.stats span{font:12px var(--mono);color:var(--quiet)}
-.stats .budget{display:block;height:4px;background:var(--grid);margin-top:8px;border-radius:2px;overflow:hidden}.stats .budget i{display:block;height:100%;background:var(--ink);width:0}
-@media (max-width:640px){.stats{grid-template-columns:1fr 1fr}.stats > div:nth-child(3){border-left:0}.stats > div:nth-child(n+3){border-top:1px solid var(--grid-strong)}}
-#livesvg{display:block;width:100%;height:auto}
-#livesvg .ax{font:11px var(--mono);fill:var(--quiet)}
-.runs{padding-block:28px 32px;border-top:1px solid var(--grid-strong);border-bottom:1px solid var(--grid-strong)}
-.runshead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font:12px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--quiet);margin-bottom:20px}
-.runs ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.runs li{background:var(--card);border:1px solid var(--grid-strong);border-radius:4px;padding:20px;display:grid;gap:6px;align-content:start}
-.runs li svg{width:32px;height:32px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;margin-bottom:8px}
-.runs li svg .a{stroke:var(--amber)}
-.runs li b{font:500 16px var(--sans);color:var(--ink)}
-.runs li span{font-size:14px;line-height:1.45;color:var(--quiet)}
-@media (max-width:900px){.runs ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:480px){.runs ul{grid-template-columns:1fr}.runs li{grid-template-columns:32px 1fr;column-gap:14px}.runs li svg{grid-row:span 2;margin:0}}
-.cyc{width:100%}
-.cycv,.cycrev{display:none}
-.cyclegend{display:flex;gap:20px;flex-wrap:wrap;font:12.5px var(--mono);color:var(--quiet);margin-top:12px}
-.cyclegend span{display:inline-flex;align-items:center;gap:8px}
-.cyclegend i{display:inline-block;width:12px;height:12px}
-.lg-a{border:2px solid var(--ink);border-radius:50%;background:var(--card)}
-.lg-c{border:2px solid var(--ink);background:var(--amber)}
-.lg-r{height:0!important;width:20px!important;border-top:2px dashed var(--red)}
-@media (max-width:640px){
-  .cyc{display:none}
-  .cycv{display:grid;list-style:none;margin:0;padding:0;position:relative}
-  .cycv li{display:grid;grid-template-columns:28px 1fr;column-gap:14px;padding:10px 0;position:relative}
-  .cycv li::before{content:"";width:16px;height:16px;border:2px solid var(--ink);border-radius:50%;background:var(--card);grid-row:span 2;margin:3px 0 0 4px;position:relative;z-index:1}
-  .cycv li:not(:last-child)::after{content:"";position:absolute;left:13px;top:30px;bottom:-12px;border-left:2px solid var(--ink)}
-  .cycv li.dec::before{border-radius:0;background:var(--amber)}
-  .cycv b{font:600 16px var(--sans)}
-  .cycv span{font:12.5px var(--mono);color:var(--quiet)}
-  .cycrev{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--quiet);margin:8px 0 0}
-  .cycrev i{flex:none;width:20px;margin-top:10px;border-top:2px dashed var(--red)}
-}
-.cyc .sn{font:600 15px var(--sans);fill:var(--ink)}
-.cyc .ss{font:12px var(--mono);fill:var(--quiet)}
-.cyc .cc{font:500 26px var(--display);fill:var(--ink)}
-.code{background:#140D18;color:#D9CFE3;border-radius:4px;padding:22px 24px;font:13.5px/1.75 var(--mono);white-space:pre;overflow-x:auto;min-width:0}
-.code .k{color:#EE9A2E}.code .c{color:#9A8AA6}
-.split{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:40px;align-items:start}
-@media (max-width:480px){.code{padding:16px;font-size:12px}}
-@media (max-width:900px){.split{grid-template-columns:1fr}}
-.ann{display:grid;gap:18px}
-.ann div{border-top:1px solid var(--grid-strong);padding-top:14px}
-.ann b{font:500 13px var(--mono);display:block;margin-bottom:4px;color:var(--ink)}
-.ann p{margin:0;font-size:15px;color:var(--quiet)}
-.cad{display:grid;grid-template-columns:repeat(5,1fr);gap:0;border:1px solid var(--grid-strong);border-radius:4px;background:var(--card);overflow:hidden}
-.cad div{padding:22px 18px;border-left:1px solid var(--grid-strong);display:grid;gap:10px;align-content:start}
-.cad div:first-child{border-left:0}
-.cad b{font:500 22px var(--display)}
-.cad span{font-size:14px;color:var(--quiet)}
-.cad .ticks{display:flex;gap:3px;height:22px;align-items:flex-end}
-.cad .ticks i{display:block;height:5px;opacity:.25;width:3px;background:var(--ink);border-radius:1px}
-@media (max-width:900px){.cad{grid-template-columns:1fr 1fr}.cad div{border-top:1px solid var(--grid-strong)}}
-.recipe{display:grid;gap:14px;align-content:start}
-.recipe h3{margin:0}.recipe p{margin:0}
-.recipe .rk{font:12px var(--mono);color:var(--quiet);text-transform:uppercase;letter-spacing:.06em}
-.recipe dl{margin:0;border-top:1px solid var(--grid-strong)}
-.recipe dl div{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid var(--grid-strong);font-size:14px}
-.recipe dt{font:12px var(--mono);color:var(--quiet);padding-top:2px}.recipe dd{margin:0}
-.recipe .rlink{justify-self:start;display:inline-flex;align-items:center;gap:8px;font:500 14px var(--mono);color:var(--ink);text-decoration:none;border:1px solid var(--grid-strong);border-radius:4px;padding:10px 14px;min-height:44px;overflow-wrap:anywhere}
-.recipe .rlink:hover,.recipe .rlink:focus-visible{border-color:var(--ink)}
-.rules{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-@media (max-width:900px){.rules{grid-template-columns:1fr}}
-.rule{background:var(--card);border:1px solid var(--grid-strong);border-radius:4px;padding:24px}
-.rule h3{font:600 17px var(--sans);margin:0 0 8px}
-.rule p{margin:0;font-size:15px;color:var(--quiet)}
-.rule .ri{display:block;width:30px;height:30px;margin-bottom:14px}
-.adapters{width:100%;border-collapse:collapse;font-size:15px;min-width:620px}
-.tw{overflow-x:auto;border:1px solid var(--grid-strong);border-radius:4px;background:var(--card)}
-.adapters th,.adapters td{text-align:left;padding:14px 18px;border-bottom:1px solid var(--grid-strong);vertical-align:top}
-.adapters tr:last-child td{border-bottom:0}
-.adapters th{font:500 12px var(--mono);color:var(--quiet)}
-.adapters td.mono{font-size:13px}
-.levels{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
-@media (max-width:900px){.levels{grid-template-columns:1fr 1fr}}
-.lv{border-top:3px solid var(--ink);padding-top:14px}
-.lv b{font:500 13px var(--mono)}
-.lv h3{font-family:var(--display);font-weight:500;font-size:26px;margin:4px 0 6px}
-.lv p{margin:0;font-size:14px;color:var(--quiet)}
-.end{background:var(--ink);color:var(--paper);padding-block:96px}
-.end .wrap::before{display:none}
-.end h2{color:var(--paper);max-width:14ch}
-.end p{color:color-mix(in srgb,var(--paper) 70%,var(--ink))}
-.end .btn-ink{background:var(--amber);color:#2B1A33;border-color:var(--amber)}
-footer .fl{display:flex;gap:18px;flex-wrap:wrap}
-.tv{display:inline-block;width:170px;aspect-ratio:1000/96;background:currentColor;mask:url(techno-ventures.png) center/contain no-repeat;vertical-align:middle}
-footer .by{display:inline-flex;align-items:center;gap:12px;flex-wrap:wrap}
-footer a.tvl{color:var(--ink);display:inline-flex;padding:4px 0}
-footer a.tvl:hover{color:var(--amber)}
-footer a.tvl:focus-visible{outline:2px solid var(--amber);outline-offset:4px}
-footer a{color:var(--quiet)}
-@media (prefers-reduced-motion:reduce){.livehead .on i{animation:none}}
-.cad .ticks .active{height:18px;opacity:1}
-.playback{display:inline-flex;align-items:center;gap:12px}
-#toggle-cycle,dialog button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--grid-strong);padding:6px 10px;border-radius:4px;cursor:pointer}
-.paused .on i{animation:none}
-dialog{width:min(92vw,540px);padding:24px;border:1px solid var(--grid-strong);border-radius:6px;background:var(--card);color:var(--ink)}
-dialog::backdrop{background:#140d1880}
-dialog textarea{display:block;width:100%;margin-block:16px;padding:12px;color:var(--ink);background:var(--paper);font:14px/1.5 var(--mono)}
-#copy-status:not(:empty){position:fixed;inset:auto 20px 20px auto;background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:4px;z-index:30}
-.bmeta{flex-wrap:wrap}
-.recipe .rlink{min-width:0;overflow-wrap:anywhere}
-@media(max-width:480px){.cad,.levels{grid-template-columns:1fr}.stats>div{padding:12px}.hero h1{font-size:clamp(38px,11vw,52px)}}
-</style>
-</head>
-<body>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="An open protocol for autonomous research loops. Agents propose changes, plain code keeps only what beats the record, within a budget you set.">
+    <meta property="og:title" content="Loopy · Every loop, autonomous evolution.">
+    <meta property="og:description" content="An open protocol for autonomous research loops. Agents propose changes, plain code keeps only what beats the record, within a budget you set.">
+    <meta property="og:url" content="https://loopy.systems/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Loopy">
+    <meta property="og:image" content="https://loopy.systems/og.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Loopy: every loop, autonomous evolution.">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="canonical" href="https://loopy.systems/">
+    <meta name="theme-color" content="#EFEAF4" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#1B1320" media="(prefers-color-scheme: dark)">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <title>Loopy · the open protocol for self-improving projects</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Geist:wght@500..700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="common.css">
+    <link rel="stylesheet" href="home.css">
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
 
-<nav class="nav" aria-label="Main"><div class="wrap">
-  <a class="brand" href="#top" aria-label="Loopy home"><svg viewBox="0 30 340 160" role="img" aria-label="loopy"><g fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
-    <g stroke="var(--ink)"><g id="letters"><path d="M20 50 H34 V126 Q34 140 48 140"/><path d="M209 90 V176"/><path d="M209 115 A25 25 0 1 1 209 115.1"/><path d="M276 90 L298 140 M320 90 L290 176"/></g></g>
-    <g stroke="var(--amber)"><g id="loop"><path d="M108.01 103.36 L110.88 105.93 M132.56 125.35 L140.65 132.60 A29 29 0 1 0 136.05 94.65"/><path d="M136.05 94.65 L111.34 130.84 A21 21 0 1 1 108.01 103.36"/></g></g>
-  </g></svg></a>
-  <ul><li><a href="#how">How it works</a></li><li><a href="#manifest">Manifest</a></li><li><a href="#guardrails">Guardrails</a></li><li><a href="#recipes">Recipes</a></li><li><a href="#adapters">Adapters</a></li><li><a href="#projects">Projects</a></li><li><a href="#badge">Badge</a></li><li><a href="#spec">Spec</a></li></ul>
-  <div class="r"><a class="btn btn-line" href="https://github.com/technodotventures/loopy"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="github" fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a></div>
-</div></nav>
+    <nav class="nav" aria-label="Main">
+      <div class="wrap">
+        <a class="brand" href="#top" aria-label="Loopy home">
+          <svg viewBox="0 30 340 160" role="img" aria-label="loopy">
+            <g fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+              <g stroke="var(--ink)">
+                <g id="letters">
+                  <path d="M20 50 H34 V126 Q34 140 48 140" />
+                  <path d="M209 90 V176" />
+                  <path d="M209 115 A25 25 0 1 1 209 115.1" />
+                  <path d="M276 90 L298 140 M320 90 L290 176" />
+                </g>
+              </g>
+              <g stroke="var(--amber)">
+                <g id="loop">
+                  <path d="M108.01 103.36 L110.88 105.93 M132.56 125.35 L140.65 132.60 A29 29 0 1 0 136.05 94.65" />
+                  <path d="M136.05 94.65 L111.34 130.84 A21 21 0 1 1 108.01 103.36" />
+                </g>
+              </g>
+            </g>
+          </svg>
+        </a>
+        <button class="btn btn-line" id="menu" type="button" aria-expanded="false" aria-controls="sections">
+          Menu
+        </button>
+        <ul id="sections">
+          <li><a href="#how">How it works</a></li>
+          <li><a href="#manifest">Manifest</a></li>
+          <li><a href="#cadence">Cadence</a></li>
+          <li><a href="#guardrails">Guardrails</a></li>
+          <li><a href="#recipes">Recipes</a></li>
+          <li><a href="#adapters">Adapters</a></li>
+          <li><a href="#projects">Projects</a></li>
+          <li><a href="#badge">Badge</a></li>
+          <li><a href="#spec">Spec</a></li>
+        </ul>
+        <a class="btn btn-line github" href="https://github.com/technodotventures/loopy">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path
+              id="github"
+              fill="currentColor"
+              d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"
+            />
+          </svg>
+          GitHub
+        </a>
+      </div>
+    </nav>
 
-<header class="hero" id="top"><div class="wrap">
-  <p class="tag">the open protocol for self-improving projects</p>
-  <h1>Every loop, autonomous evolution.</h1>
-  <p class="sub">Agents propose changes to your project around the clock and test each one against scores you lock. Plain code keeps only what beats the record, within a budget you set.</p>
-  <p class="asklbl">Give this to your agent</p>
-  <div class="row askrow">
-    <div class="prompt"><p><span aria-hidden="true">&gt;</span>Read github.com/<wbr>technodotventures/<wbr>loopy and set up a loop that improves this project.</p><button class="copy pcopy" type="button" data-copy="Read github.com/technodotventures/loopy and set up a loop that improves this project." aria-label="Copy prompt"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5"/><path d="M10.5 2.5h-6a2 2 0 0 0-2 2v6"/></svg><em>Copy</em></button></div>
-    <a class="btn btn-line" href="https://github.com/technodotventures/loopy"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#github"/></svg>Star on GitHub</a>
-  </div>
-  <div class="live" id="simulation" role="group" aria-label="A simulated Loopy run">
-    <div class="livehead"><span class="on"><i></i>Example cycle · illustrative data</span><span class="playback"><span id="cyclabel">cycle 1 · day 1 of 7</span><button type="button" id="toggle-cycle" aria-controls="livesvg">Pause</button></span></div>
-    <svg id="livesvg" viewBox="0 0 1040 300" role="img" aria-label="Experiments plotted over time; the best-so-far line steps up each time one is kept"></svg>
-    <div class="stats">
-      <div><b id="s-runs">0</b><span>experiments</span></div>
-      <div><b id="s-kept">0</b><span>kept</span></div>
-      <div><b id="s-best">0.40</b><span>best score</span></div>
-      <div><b id="s-spend">$0</b><span>of $150 this cycle</span><span class="budget"><i id="s-bar"></i></span></div>
-    </div>
-  </div>
-</div></header>
+    <header class="hero" id="top">
+      <div class="wrap intro">
+        <div class="pitch">
+          <p class="tag">Open protocol for autonomous research · v0.1</p>
+          <h1>Every loop, autonomous evolution.</h1>
+          <p class="sub">
+            You set the goal, the tests and the budget. Agents try changes to your project. A fixed set of rules decides
+            which ones improve it.
+          </p>
+        </div>
+        <div class="live" id="simulation" role="group" aria-label="A simulated Loopy run">
+          <div class="livehead">
+            <span class="on">
+              <i></i>
+              Simulated run
+            </span>
+            <button type="button" id="toggle-cycle" aria-controls="livesvg">Pause</button>
+          </div>
+          <svg
+            id="livesvg"
+            role="img"
+            aria-label="Experiments plotted over time; the best-so-far line steps up each time one is kept"
+          ></svg>
+          <div class="legend">
+            <span class="kept">Kept</span>
+            <span class="tried">Reverted</span>
+            <span class="record">Best score</span>
+          </div>
+          <div class="stats">
+            <div>
+              <b id="s-runs">0</b>
+              <span>experiments</span>
+            </div>
+            <div>
+              <b id="s-kept">0</b>
+              <span>kept</span>
+            </div>
+            <div>
+              <b id="s-best">0.40</b>
+              <span>best score</span>
+            </div>
+          </div>
+          <div class="cycle">
+            <span id="cyclabel"></span>
+            <span>
+              <b id="s-spend">$0</b>
+              of $150
+            </span>
+            <span class="budget"><i id="s-bar"></i></span>
+          </div>
+        </div>
+        <div class="setup">
+          <p class="asklbl">Give this to your agent</p>
+          <div class="row askrow">
+            <div class="prompt">
+              <p>
+                <span aria-hidden="true">&gt;</span>
+                Read github.com/<wbr>technodotventures/<wbr>loopy and set up a loop that improves this project.
+              </p>
+              <button
+                class="copy pcopy"
+                type="button"
+                data-copy="Read github.com/technodotventures/loopy and set up a loop that improves this project."
+                aria-label="Copy prompt"
+              >
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <rect x="5" y="5" width="8.5" height="8.5" rx="1.5" />
+                  <path d="M10.5 2.5h-6a2 2 0 0 0-2 2v6" />
+                </svg>
+                <em>Copy</em>
+              </button>
+            </div>
+            <a class="btn btn-line" href="https://github.com/technodotventures/loopy/blob/main/SPEC.md">
+              Read the spec
+              <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </header>
 
-<main>
-<div class="wrap"><section class="runs" aria-label="Where Loopy runs"><div class="runshead"><span>Runs on</span><span>No vendor required · Apache-2.0</span></div><ul><li><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 6v20"/><path d="M10 20c0-6 12-4 12-10"/><circle cx="10" cy="6" r="2.6" class="a"/><circle cx="10" cy="26" r="2.6"/><circle cx="22" cy="8" r="2.6"/></svg><b>git + cron</b><span>The floor. Any repo, any scheduler, nothing else.</span></li><li><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="5" width="9" height="7" rx="1.5"/><rect x="19" y="13" width="9" height="7" rx="1.5" class="a"/><rect x="4" y="21" width="9" height="7" rx="1.5"/><path d="M13 8.5h3v8h3M16 16.5v8h-3"/></svg><b>GitHub Agentic Workflows</b><span>The default binding. Loops run as Actions.</span></li><li><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="3.5" y="6" width="25" height="20" rx="2"/><path d="M9 13l4 3-4 3"/><path d="M16 20h7" class="a"/></svg><b>Claude Code</b><span>Agent adapter for proposals and experiments.</span></li><li><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 9l-6 7 6 7M21 9l6 7-6 7"/><path d="M18 7l-4 18" class="a"/></svg><b>Codex</b><span>Agent adapter. Swap in any other the same way.</span></li></ul></section></div>
+    <main id="content">
+      <div class="wrap">
+        <section class="runs" aria-label="Where Loopy runs">
+          <div class="runshead">
+            <span>Runs on</span>
+            <span>No vendor required · Apache-2.0</span>
+          </div>
+          <ul>
+            <li>
+              <svg viewBox="0 0 32 32" aria-hidden="true">
+                <path d="M10 6v20" />
+                <path d="M10 20c0-6 12-4 12-10" />
+                <circle cx="10" cy="6" r="2.6" class="a" />
+                <circle cx="10" cy="26" r="2.6" />
+                <circle cx="22" cy="8" r="2.6" />
+              </svg>
+              <b>git + cron</b>
+              <span>Run the stage prompts locally with your own coding agent.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 32 32" aria-hidden="true">
+                <rect x="4" y="5" width="9" height="7" rx="1.5" />
+                <rect x="19" y="13" width="9" height="7" rx="1.5" class="a" />
+                <rect x="4" y="21" width="9" height="7" rx="1.5" />
+                <path d="M13 8.5h3v8h3M16 16.5v8h-3" />
+              </svg>
+              <b>GitHub Agentic Workflows</b>
+              <span>Use the workflow templates to run stages in GitHub Actions.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 32 32" aria-hidden="true">
+                <rect x="3.5" y="6" width="25" height="20" rx="2" />
+                <path d="M9 13l4 3-4 3" />
+                <path d="M16 20h7" class="a" />
+              </svg>
+              <b>Claude Code</b>
+              <span>Use the prompts for proposals and experiments.</span>
+            </li>
+            <li>
+              <svg viewBox="0 0 32 32" aria-hidden="true">
+                <path d="M11 9l-6 7 6 7M21 9l6 7-6 7" />
+                <path d="M18 7l-4 18" class="a" />
+              </svg>
+              <b>Codex</b>
+              <span>Run the same stage prompts with Codex.</span>
+            </li>
+          </ul>
+        </section>
+      </div>
 
-<section id="how"><div class="wrap">
-  <p class="tag">how it works</p>
-  <h2>Hypothesis in. Progress out.</h2>
-  <p class="lede">Each lap takes in signals, turns them into hypotheses, tests them against evaluators you lock, and ships only what beats the record. Then it logs what it learned and goes again.</p>
-  <div class="card cycwrap"><svg class="cyc" viewBox="0 30 760 340" role="img" aria-label="A Loopy cycle: Listen, Propose, Prove, Decide, Ship, Report, then round again"><ellipse cx="380" cy="200" rx="236" ry="118" fill="none" stroke="var(--ink)" stroke-width="2.2"/><path d="M555.8 250.7 Q380 350 204.2 250.7" fill="none" stroke="var(--red)" stroke-width="2" stroke-dasharray="6 5"/><path d="M216.2 248.7 L204.2 250.7 L212.2 260.7" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round"/><text x="380" y="262" text-anchor="middle" class="ss">reverted: skip Ship, log why</text><path d="M256.9 105.5 L266.8 96.4 L253.6 94.0" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M489.6 101.6 L502.8 99.2 L492.9 90.1" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M610.0 193.0 L616.0 205.0 L622.0 193.0" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M503.1 294.5 L493.2 303.6 L506.4 306.0" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M270.4 298.4 L257.2 300.8 L267.1 309.9" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M150.0 207.0 L144.0 195.0 L138.0 207.0" fill="none" stroke="var(--ink)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><g><circle cx="175.6" cy="141.0" r="9" fill="var(--card)" stroke="var(--ink)" stroke-width="2.2"/><text x="155.6" y="135.0" text-anchor="end" class="sn">Listen</text><text x="155.6" y="152.0" text-anchor="end" class="ss">sources</text></g><g><circle cx="380.0" cy="82.0" r="9" fill="var(--card)" stroke="var(--ink)" stroke-width="2.2"/><text x="380.0" y="42.0" text-anchor="middle" class="sn">Propose</text><text x="380.0" y="59.0" text-anchor="middle" class="ss">agents draft RFCs</text></g><g><circle cx="584.4" cy="141.0" r="9" fill="var(--card)" stroke="var(--ink)" stroke-width="2.2"/><text x="604.4" y="135.0" text-anchor="start" class="sn">Prove</text><text x="604.4" y="152.0" text-anchor="start" class="ss">evaluators</text></g><g><rect x="574.4" y="249.0" width="20" height="20" fill="var(--amber)" stroke="var(--ink)" stroke-width="2.2"/><text x="604.4" y="263.0" text-anchor="start" class="sn">Decide</text><text x="604.4" y="280.0" text-anchor="start" class="ss">gates · plain code</text></g><g><circle cx="380.0" cy="318.0" r="9" fill="var(--card)" stroke="var(--ink)" stroke-width="2.2"/><text x="380.0" y="348.0" text-anchor="middle" class="sn">Ship</text><text x="380.0" y="365.0" text-anchor="middle" class="ss">merge, or ask a human</text></g><g><circle cx="175.6" cy="259.0" r="9" fill="var(--card)" stroke="var(--ink)" stroke-width="2.2"/><text x="155.6" y="263.0" text-anchor="end" class="sn">Report</text><text x="155.6" y="280.0" text-anchor="end" class="ss">ledger and lessons</text></g><text x="380" y="194" text-anchor="middle" class="cc">one cycle</text><text x="380" y="216" text-anchor="middle" class="ss">always on, hourly, daily or weekly</text></svg><ol class="cycv" aria-label="A Loopy cycle"><li><b>Listen</b><span>sources</span></li><li><b>Propose</b><span>agents draft RFCs</span></li><li><b>Prove</b><span>evaluators</span></li><li class="dec"><b>Decide</b><span>gates · plain code</span></li><li><b>Ship</b><span>merge, or ask a human</span></li><li><b>Report</b><span>ledger and lessons</span></li></ol><p class="cycrev"><i></i>Reverted changes skip Ship and go straight to Report, with the reason in the ledger.</p><div class="cyclegend"><span><i class="lg-a"></i>agent</span><span><i class="lg-c"></i>plain code</span><span><i class="lg-r"></i>revert</span></div></div>
-  <p class="cap">Agents run every stage but one. Decide is plain code, because nothing should grade its own work.</p>
-</div></section>
+      <section id="how">
+        <div class="wrap">
+          <p class="tag">how it works</p>
+          <h2>From signal to decision.</h2>
+          <p class="lede">
+            Each lap takes in signals, turns them into hypotheses, tests them against evaluators you lock, and ships
+            only what beats the record. Then it logs what it learned and goes again.
+          </p>
+          <div class="card">
+            <svg
+              class="cyc"
+              viewBox="-10 20 780 362"
+              role="img"
+              aria-label="A Loopy cycle: Listen, Propose, Prove, Decide, Ship, Report, then round again"
+            >
+              <ellipse cx="380" cy="200" rx="236" ry="118" fill="none" stroke="var(--ink)" stroke-width="2.2" />
+              <path
+                d="M555.8 250.7 Q380 350 204.2 250.7"
+                fill="none"
+                stroke="var(--red)"
+                stroke-width="2"
+                stroke-dasharray="6 5"
+              />
+              <path
+                d="M216.2 248.7 L204.2 250.7 L212.2 260.7"
+                fill="none"
+                stroke="var(--red)"
+                stroke-width="2"
+                stroke-linecap="round"
+              />
+              <text x="380" y="262" text-anchor="middle" class="ss">reverted: skip Ship, log why</text>
+              <path
+                d="M256.9 105.5 L266.8 96.4 L253.6 94.0"
+                fill="none"
+                stroke="var(--ink)"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M489.6 101.6 L502.8 99.2 L492.9 90.1"
+                fill="none"
+                stroke="var(--ink)"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M610.0 193.0 L616.0 205.0 L622.0 193.0"
+                fill="none"
+                stroke="var(--ink)"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M503.1 294.5 L493.2 303.6 L506.4 306.0"
+                fill="none"
+                stroke="var(--ink)"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M270.4 298.4 L257.2 300.8 L267.1 309.9"
+                fill="none"
+                stroke="var(--ink)"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M150.0 207.0 L144.0 195.0 L138.0 207.0"
+                fill="none"
+                stroke="var(--ink)"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              />
+              <g>
+                <circle cx="175.6" cy="141.0" r="9" fill="var(--card)" stroke="var(--ink)" stroke-width="2.2" />
+                <text x="155.6" y="135.0" text-anchor="end" class="sn">Listen</text>
+                <text x="155.6" y="152.0" text-anchor="end" class="ss">sources</text>
+              </g>
+              <g>
+                <circle cx="380.0" cy="82.0" r="9" fill="var(--card)" stroke="var(--ink)" stroke-width="2.2" />
+                <text x="380.0" y="42.0" text-anchor="middle" class="sn">Propose</text>
+                <text x="380.0" y="59.0" text-anchor="middle" class="ss">draft a proposal</text>
+              </g>
+              <g>
+                <circle cx="584.4" cy="141.0" r="9" fill="var(--card)" stroke="var(--ink)" stroke-width="2.2" />
+                <text x="604.4" y="135.0" text-anchor="start" class="sn">Prove</text>
+                <text x="604.4" y="152.0" text-anchor="start" class="ss">evaluators</text>
+              </g>
+              <g>
+                <rect
+                  x="574.4"
+                  y="249.0"
+                  width="20"
+                  height="20"
+                  fill="var(--amber)"
+                  stroke="var(--ink)"
+                  stroke-width="2.2"
+                />
+                <text x="604.4" y="263.0" text-anchor="start" class="sn">Decide</text>
+                <text x="604.4" y="280.0" text-anchor="start" class="ss">gates · plain code</text>
+              </g>
+              <g>
+                <circle cx="380.0" cy="318.0" r="9" fill="var(--card)" stroke="var(--ink)" stroke-width="2.2" />
+                <text x="380.0" y="348.0" text-anchor="middle" class="sn">Ship</text>
+                <text x="380.0" y="365.0" text-anchor="middle" class="ss">merge, or ask a human</text>
+              </g>
+              <g>
+                <circle cx="175.6" cy="259.0" r="9" fill="var(--card)" stroke="var(--ink)" stroke-width="2.2" />
+                <text x="155.6" y="263.0" text-anchor="end" class="sn">Report</text>
+                <text x="155.6" y="280.0" text-anchor="end" class="ss">ledger and lessons</text>
+              </g>
+              <text x="380" y="194" text-anchor="middle" class="cc">one cycle</text>
+              <text x="380" y="216" text-anchor="middle" class="ss">always on, hourly, daily or weekly</text>
+            </svg>
+            <ol class="cycv" aria-label="A Loopy cycle">
+              <li>
+                <b>Listen</b>
+                <span>sources</span>
+              </li>
+              <li>
+                <b>Propose</b>
+                <span>draft a proposal</span>
+              </li>
+              <li>
+                <b>Prove</b>
+                <span>evaluators</span>
+              </li>
+              <li class="dec">
+                <b>Decide</b>
+                <span>gates · plain code</span>
+              </li>
+              <li>
+                <b>Ship</b>
+                <span>merge, or ask a human</span>
+              </li>
+              <li>
+                <b>Report</b>
+                <span>ledger and lessons</span>
+              </li>
+            </ol>
+            <p class="cycrev">
+              <i></i>
+              Reverted changes skip Ship and go straight to Report, with the reason in the ledger.
+            </p>
+            <div class="cyclegend">
+              <span>
+                <i class="lg-a"></i>
+                workflow stage
+              </span>
+              <span>
+                <i class="lg-c"></i>
+                plain code
+              </span>
+              <span>
+                <i class="lg-r"></i>
+                revert
+              </span>
+            </div>
+          </div>
+          <p class="cap">
+            Agents listen, propose, prove and report. Plain code decides. A maintainer reviews kept changes before they
+            ship by default.
+          </p>
+        </div>
+      </section>
 
-<section id="manifest"><div class="wrap">
-  <p class="tag">the manifest</p>
-  <h2>One file. The whole experiment.</h2>
-  <p class="lede">Drop a loopy.yml into any repo. It says how often to run, what it may spend, where ideas come from, what counts as better and what nobody but you may touch.</p>
-  <div class="split">
-    <div class="code"><span class="c"># loopy.yml: the whole loop in one file</span>
+      <section id="manifest">
+        <div class="wrap">
+          <p class="tag">the manifest</p>
+          <h2>One file defines the loop.</h2>
+          <p class="lede">
+            Use <code>loopy.yml</code> to set the schedule, spending limits, sources and tests. Choose which files agents may edit and which require a human review.
+          </p>
+          <div class="split">
+            <pre class="code"><span class="c"># loopy.yml: the whole loop in one file</span>
 loopy: "0.1"
 project: acme-memory
 <span class="k">funding</span>:
@@ -269,221 +397,690 @@ project: acme-memory
 <span class="k">cadence</span>:
   mode: scheduled   <span class="c"># or always-on, manual</span>
   every: 1w
-  start: 2026-11-30
+  start: 2027-01-04  <span class="c"># set to next Monday</span>
 <span class="k">budget</span>:
   per_experiment:
-    tokens: 400k
+    tokens: 300k
     minutes: 20
   per_cycle:
-    tokens: 20M
-    usd: 150
+    tokens: 5M
+    usd: 25
   per_day:
-    usd: 60
+    usd: 10
   on_exhausted: report
 <span class="k">sources</span>:
-  - id: community
-    adapter: intake
-  - id: research
-    adapter: arxiv
+  - id: requests
+    adapter: github-issues
     with:
-      query: "agent memory"
+      labels: ["loopy:request", bug, feedback]
 <span class="k">targets</span>:
   editable: [src/**, docs/**]
   frozen: [bench/**, tests/**]
 <span class="k">evaluators</span>:
   - id: bench-dev
     run: make bench
+    metric: recall@10
     direction: up
   - id: tests
     run: make test
     required: true
   - id: bench-sealed
     run: make bench-sealed
+    metric: recall@10
     sealed: true
 <span class="k">gates</span>:
   primary: bench-dev
   human_signoff: [docs/spec/**]
 <span class="k">runner</span>:
-  adapter: gh-aw    <span class="c"># or local, claude-code</span></div>
-    <div class="ann">
-      <div><b>cadence</b><p>Always on, hourly, daily, every few days or weekly. Cycles start on the clock; budgets decide when they stop.</p></div>
-      <div><b>budget</b><p>Hard caps per experiment, per cycle and per day, in tokens, minutes and dollars. When a cap is hit, the loop writes its report and waits.</p></div>
-      <div><b>sources</b><p>Research papers, market moves, product feedback and public requests. Anything that can write a record can be a source.</p></div>
-      <div><b>evaluators</b><p>The commands that define "better". You write them, agents can't touch them, and a sealed set keeps the loop honest.</p></div>
-      <div><b>gates</b><p>Keep or revert, decided in code. Optionally trade a capped bit of quality for a real cost saving. Anything on a protected path waits for a person.</p></div>
-    </div>
-  </div>
-</div></section>
+  adapter: gh-aw    <span class="c"># or local</span></pre>
+            <div class="ann">
+              <div>
+                <b>loopy.yml</b>
+                <p>
+                  Start with the <a href="https://github.com/technodotventures/loopy/blob/main/templates/loopy.yml">template</a>.
+                  Set your own approvers, dates and commands. Check the spending limits before you enable a runner.
+                </p>
+              </div>
+              <div>
+                <b>cadence</b>
+                <p>
+                  Always on, hourly, daily, every few days or weekly. Use manual mode to start each cycle yourself.
+                </p>
+              </div>
+              <div>
+                <b>budget</b>
+                <p>
+                  Set caps in tokens, minutes and dollars. Your runner needs to track spending across experiments and stop at the cycle and daily limits.
+                </p>
+              </div>
+              <div>
+                <b>sources</b>
+                <p>
+                  Research papers, market moves, product feedback and public requests. Anything that can write a record
+                  can be a source.
+                </p>
+              </div>
+              <div>
+                <b>evaluators</b>
+                <p>
+                  The commands that define "better". You write them, agents can't touch them, and a sealed set keeps the
+                  loop honest.
+                </p>
+              </div>
+              <div>
+                <b>gates</b>
+                <p>
+                  Code rejects changes to frozen files. Edits to sign-off paths need human approval even when they pass all other checks.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
-<section><div class="wrap">
-  <p class="tag">cadence</p>
-  <h2>Set the clock speed.</h2>
-  <p class="lede">Some projects want a loop that never sleeps. Others want a careful lap once a week. Same protocol, same guarantees.</p>
-  <div class="cad">
-    <div><span class="ticks" data-n="24"></span><b>Always on</b><span>Every signal triggers triage; experiments run until the day's budget is spent.</span></div>
-    <div><span class="ticks" data-n="12"></span><b>Hourly</b><span>Fast code with cheap tests.</span></div>
-    <div><span class="ticks" data-n="6"></span><b>Daily</b><span>The overnight run: wake up to a report.</span></div>
-    <div><span class="ticks" data-n="3"></span><b>Every 3 days</b><span>Time for long benchmarks and human sign-off.</span></div>
-    <div><span class="ticks" data-n="1"></span><b>Weekly</b><span>Specs, protocols and anything slow to evaluate. Where Smartware and expresso run.</span></div>
-  </div>
-</div></section>
+      <section id="cadence">
+        <div class="wrap">
+          <p class="tag">cadence</p>
+          <h2>Set the clock speed.</h2>
+          <p class="lede">
+            Some projects want a loop that never sleeps. Others want a careful lap once a week. Same protocol, same
+            guarantees.
+          </p>
+          <div class="cad">
+            <div>
+              <span class="ticks" data-n="24"></span>
+              <b>Always on</b>
+              <span>Triage each signal as it arrives. Stop at the daily cap.</span>
+            </div>
+            <div>
+              <span class="ticks" data-n="12"></span>
+              <b>Hourly</b>
+              <span>Fast code with cheap tests.</span>
+            </div>
+            <div>
+              <span class="ticks" data-n="6"></span>
+              <b>Daily</b>
+              <span>Run overnight and wake up to a report.</span>
+            </div>
+            <div>
+              <span class="ticks" data-n="3"></span>
+              <b>Every 3 days</b>
+              <span>Time for long benchmarks and human sign-off.</span>
+            </div>
+            <div>
+              <span class="ticks" data-n="1"></span>
+              <b>Weekly</b>
+              <span>Specs, protocols and anything slow to evaluate. Where Smartware and expresso run.</span>
+            </div>
+            <div>
+              <span class="ticks" data-n="0"></span>
+              <b>Manual</b>
+              <span>A maintainer starts each cycle when the project is ready.</span>
+            </div>
+          </div>
+        </div>
+      </section>
 
-<section id="guardrails"><div class="wrap">
-  <p class="tag">guardrails</p>
-  <h2>Autonomous, not unsupervised.</h2>
-  <p class="lede">A loop that improves itself needs rules it can't rewrite. These hold even if Loopy itself has a bug, because branch protection and code owners enforce them.</p>
-  <div class="rules">
-    <div class="rule"><svg class="ri" viewBox="0 0 28 28" aria-hidden="true"><rect x="7" y="13" width="14" height="10" rx="2" fill="none" stroke="var(--ink)" stroke-width="2.2"/><path d="M10 13 V10 a4 4 0 0 1 8 0 V13" fill="none" stroke="var(--ink)" stroke-width="2.2"/></svg><h3>Humans own the scorer</h3><p>Agents can change the code they're improving. Never the evaluators, the gates, the budget or the manifest. An LLM judge's model, version and rubric are locked the same way.</p></div>
-    <div class="rule"><svg class="ri" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="7" fill="var(--amber)"/></svg><h3>Keep or revert</h3><p>A change survives only if it beats the current version, or is cheaper for a quality loss you've capped, and passes every required check. Everything else is struck out.</p></div>
-    <div class="rule"><svg class="ri" viewBox="0 0 28 28" aria-hidden="true"><path d="M8 8 L20 20 M20 8 L8 20" stroke="var(--quiet)" stroke-width="2.6" stroke-linecap="round"/></svg><h3>Nothing grades itself</h3><p>The verdict comes from deterministic code, not from the agent that wrote the change.</p></div>
-    <div class="rule"><svg class="ri" viewBox="0 0 28 28" aria-hidden="true"><rect x="5" y="7" width="18" height="14" rx="2" fill="none" stroke="var(--ink)" stroke-width="2.2"/><path d="M5 9 L14 16 L23 9" fill="none" stroke="var(--ink)" stroke-width="2.2"/></svg><h3>Sealed tests</h3><p>Held-out evaluations run once per cycle on data no agent has seen, and retire before they go stale.</p></div>
-    <div class="rule"><svg class="ri" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="10" r="4.5" fill="none" stroke="var(--ink)" stroke-width="2.2"/><path d="M6 24 a8 8 0 0 1 16 0" fill="none" stroke="var(--ink)" stroke-width="2.2"/></svg><h3>People sign the rules</h3><p>Protected paths, like a spec, wait for a named approver. Releases are always a human action.</p></div>
-    <div class="rule"><svg class="ri" viewBox="0 0 28 28" aria-hidden="true"><circle cx="7" cy="14" r="3" fill="var(--quiet)"/><path d="M10 14 H18" stroke="var(--ink)" stroke-width="2.2" stroke-dasharray="2 3"/><circle cx="21" cy="14" r="3.5" fill="var(--amber)"/></svg><h3>Every change has a reason</h3><p>Each shipped change links the proposal, the runs and the signal that started it. Replay any loop from its ledger.</p></div>
-  </div>
-</div></section>
+      <section id="guardrails">
+        <div class="wrap">
+          <p class="tag">guardrails</p>
+          <h2>You set the rules.</h2>
+          <p class="lede">
+            Protect the rules in your repository. Require code owners to review changes to the manifest, evaluators and
+            workflows.
+          </p>
+          <div class="rules">
+            <div class="rule">
+              <svg class="ri" viewBox="0 0 28 28" aria-hidden="true">
+                <rect x="7" y="13" width="14" height="10" rx="2" fill="none" stroke="var(--ink)" stroke-width="2.2" />
+                <path d="M10 13 V10 a4 4 0 0 1 8 0 V13" fill="none" stroke="var(--ink)" stroke-width="2.2" />
+              </svg>
+              <h3>Humans own the scorer</h3>
+              <p>
+                Agents can change the code they're improving. Never the evaluators, the gates, the budget or the
+                manifest. An LLM judge's model, version and rubric are locked the same way.
+              </p>
+            </div>
+            <div class="rule">
+              <svg class="ri" viewBox="0 0 28 28" aria-hidden="true">
+                <circle cx="14" cy="14" r="7" fill="var(--amber)" />
+              </svg>
+              <h3>Keep or revert</h3>
+              <p>
+                A change survives only if it beats the current version, or is cheaper for a quality loss you've capped,
+                and passes every required check. Everything else is struck out.
+              </p>
+            </div>
+            <div class="rule">
+              <svg class="ri" viewBox="0 0 28 28" aria-hidden="true">
+                <path d="M8 8 L20 20 M20 8 L8 20" stroke="var(--quiet)" stroke-width="2.6" stroke-linecap="round" />
+              </svg>
+              <h3>Nothing grades itself</h3>
+              <p>The verdict comes from deterministic code, not from the agent that wrote the change.</p>
+            </div>
+            <div class="rule">
+              <svg class="ri" viewBox="0 0 28 28" aria-hidden="true">
+                <rect x="5" y="7" width="18" height="14" rx="2" fill="none" stroke="var(--ink)" stroke-width="2.2" />
+                <path d="M5 9 L14 16 L23 9" fill="none" stroke="var(--ink)" stroke-width="2.2" />
+              </svg>
+              <h3>Sealed tests</h3>
+              <p>Held-out evaluations run once per cycle on data no agent has seen, and retire before they go stale.</p>
+            </div>
+            <div class="rule">
+              <svg class="ri" viewBox="0 0 28 28" aria-hidden="true">
+                <circle cx="14" cy="10" r="4.5" fill="none" stroke="var(--ink)" stroke-width="2.2" />
+                <path d="M6 24 a8 8 0 0 1 16 0" fill="none" stroke="var(--ink)" stroke-width="2.2" />
+              </svg>
+              <h3>People sign the rules</h3>
+              <p>Protected paths, like a spec, wait for a named approver. Releases are always a human action.</p>
+            </div>
+            <div class="rule">
+              <svg class="ri" viewBox="0 0 28 28" aria-hidden="true">
+                <circle cx="7" cy="14" r="3" fill="var(--quiet)" />
+                <path d="M10 14 H18" stroke="var(--ink)" stroke-width="2.2" stroke-dasharray="2 3" />
+                <circle cx="21" cy="14" r="3.5" fill="var(--amber)" />
+              </svg>
+              <h3>Every change has a reason</h3>
+              <p>
+                Each shipped change links the proposal, the runs and the signal that started it. Replay any loop from
+                its ledger.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
 
-<section id="recipes"><div class="wrap">
-  <p class="tag">recipes</p>
-  <h2>Loops for software factories.</h2>
-  <p class="lede">Two loops every agent team ends up wanting, as manifests you can copy. Self-improvement drives quality up. Benchmarking drives cost down. The gates behind them are part of the protocol, so they work for any project that trades quality against cost.</p>
-  <div class="g2">
-    <article class="card recipe">
-      <p class="rk">daily</p>
-      <h3>Self-improving skills</h3>
-      <p>A pinned judge scores yesterday's agent conversations. Agents edit their own skills and nothing else. Edits that raise the score while cost per PR or cycle time gets worse are reverted.</p>
-      <dl>
-        <div><dt>editable</dt><dd>skills, AGENTS.md (with sign-off)</dd></div>
-        <div><dt>evaluators</dt><dd>judge on replays, cost per PR, cycle time, sealed replays</dd></div>
-        <div><dt>gate</dt><dd>primary improves, guardrails hold</dd></div>
-      </dl>
-      <a class="rlink" href="https://github.com/technodotventures/loopy/blob/main/examples/self-improve-skills.yml">self-improve-skills.yml <span aria-hidden="true">&#8599;</span></a>
-    </article>
-    <article class="card recipe">
-      <p class="rk">weekly</p>
-      <h3>Model benchmarking</h3>
-      <p>Agents propose model swaps. Past tasks are replayed, judged and priced. A swap ships only if it is better or cheaper and worse on neither, or gives up a capped bit of quality for a big saving.</p>
-      <dl>
-        <div><dt>editable</dt><dd>model selection only</dd></div>
-        <div><dt>evaluators</dt><dd>judge on replays, cost per task, sealed replays</dd></div>
-        <div><dt>gate</dt><dd>pareto: quality against cost, then a person signs off</dd></div>
-      </dl>
-      <a class="rlink" href="https://github.com/technodotventures/loopy/blob/main/examples/model-benchmark.yml">model-benchmark.yml <span aria-hidden="true">&#8599;</span></a>
-    </article>
-  </div>
-  <p class="cap">Judges are evaluators, so they're frozen: model, version, prompt and rubric. Replays are rewritten as one prompt with the requirements up front, so a new model isn't answering the old conversation. You write the evaluator scripts for your own stack; each prints one JSON line with a metric, a value and a pass flag.</p>
-</div></section>
+      <section id="recipes">
+        <div class="wrap">
+          <p class="tag">recipes</p>
+          <h2>Loops for software factories.</h2>
+          <p class="lede">
+            These two sample manifests use past tasks to measure changes to agent skills and compare models. Each has
+            rules for how much quality or cost can change.
+          </p>
+          <div class="g2">
+            <article class="card recipe">
+              <p class="rk">daily</p>
+              <h3>Self-improving skills</h3>
+              <p>
+                A pinned judge scores past conversations. Agents may edit their skills and propose changes to AGENTS.md for human review.
+                Edits must improve the score and keep cost and cycle time within their limits.
+              </p>
+              <dl>
+                <div>
+                  <dt>editable</dt>
+                  <dd>skills, AGENTS.md (with sign-off)</dd>
+                </div>
+                <div>
+                  <dt>evaluators</dt>
+                  <dd>judge on replays, cost per PR, cycle time, sealed replays</dd>
+                </div>
+                <div>
+                  <dt>gate</dt>
+                  <dd>primary improves, guardrails hold</dd>
+                </div>
+              </dl>
+              <a
+                class="rlink"
+                href="https://github.com/technodotventures/loopy/blob/main/examples/self-improve-skills.yml"
+              >
+                self-improve-skills.yml
+                <span aria-hidden="true">&#8599;</span>
+              </a>
+            </article>
+            <article class="card recipe">
+              <p class="rk">weekly</p>
+              <h3>Model benchmarking</h3>
+              <p>
+                Agents propose model swaps. Past tasks are replayed, judged and priced. A swap ships only if it is
+                better or cheaper and worse on neither, or gives up a capped bit of quality for a big saving.
+              </p>
+              <dl>
+                <div>
+                  <dt>editable</dt>
+                  <dd>model selection only</dd>
+                </div>
+                <div>
+                  <dt>evaluators</dt>
+                  <dd>judge on replays, cost per task, sealed replays</dd>
+                </div>
+                <div>
+                  <dt>gate</dt>
+                  <dd>pareto: quality against cost, then a person signs off</dd>
+                </div>
+              </dl>
+              <a class="rlink" href="https://github.com/technodotventures/loopy/blob/main/examples/model-benchmark.yml">
+                model-benchmark.yml
+                <span aria-hidden="true">&#8599;</span>
+              </a>
+            </article>
+          </div>
+          <p class="cap">
+            Judges are evaluators, so they're frozen: model, version, prompt and rubric. Replays are rewritten as one
+            prompt with the requirements up front, so a new model isn't answering the old conversation. You write the
+            evaluator scripts for your own stack; each prints one JSON line with a metric, a value and a pass flag.
+          </p>
+        </div>
+      </section>
 
-<section id="adapters"><div class="wrap">
-  <p class="tag">adapters</p>
-  <h2>Bring any instrument.</h2>
-  <p class="lede">Every part outside the core is an adapter, and an adapter is just a command that reads and writes JSON. Wrap any app, any API, any model.</p>
-  <div class="tw"><table class="adapters">
-    <thead><tr><th>Kind</th><th>What it does</th><th>Built in (v0.1)</th></tr></thead>
-    <tbody>
-      <tr><td>Source</td><td class="quiet">Brings signals in</td><td class="mono">intake, files, webhook, rss, arxiv, github-issues, github-discussions, github-releases</td></tr>
-      <tr><td>Evaluator</td><td class="quiet">Scores a change</td><td class="mono">command, pytest, unittest, benchmark-json</td></tr>
-      <tr><td>Runner</td><td class="quiet">Runs the agent stages within budget</td><td class="mono">local, gh-aw, claude-code, codex</td></tr>
-      <tr><td>Sink</td><td class="quiet">Publishes progress</td><td class="mono">feed, files, github-projects, slack, discord</td></tr>
-    </tbody>
-  </table></div>
-</div></section>
+      <section id="adapters">
+        <div class="wrap">
+          <p class="tag">adapters</p>
+          <h2>Connect your tools.</h2>
+          <p class="lede">
+            Every part outside the core is an adapter, and an adapter is just a command that reads and writes JSON. The
+            table lists adapter names from the draft spec. The reference tools run command evaluators and include
+            templates for GitHub Agentic Workflows.
+          </p>
+          <div class="tw">
+            <table class="adapters">
+              <thead>
+                <tr>
+                  <th>Kind</th>
+                  <th>What it does</th>
+                  <th>Defined in v0.1</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Source</td>
+                  <td class="quiet">Brings signals in</td>
+                  <td class="mono">
+                    intake, files, webhook, rss, arxiv, github-issues, github-discussions, github-releases
+                  </td>
+                </tr>
+                <tr>
+                  <td>Evaluator</td>
+                  <td class="quiet">Scores a change</td>
+                  <td class="mono">command, pytest, unittest, benchmark-json</td>
+                </tr>
+                <tr>
+                  <td>Runner</td>
+                  <td class="quiet">Runs the agent stages within budget</td>
+                  <td class="mono">local, gh-aw, claude-code, codex</td>
+                </tr>
+                <tr>
+                  <td>Sink</td>
+                  <td class="quiet">Publishes progress</td>
+                  <td class="mono">feed, files, github-projects, slack, discord</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
 
-<section id="projects"><div class="wrap">
-  <p class="tag">autonomously improving</p>
-  <h2>Live on the bench.</h2>
-  <p class="lede">Loopy runs in public on <a href="https://techno.ventures">Techno Ventures</a>' own work first. Each project brings its own evaluators and cadence; Loopy brings the loop, the budget and the guardrails.</p>
-  <div class="projects">
-    <article class="proj sm">
-      <div class="pbrand"><span class="smlock"><svg viewBox="0 0 8 8" aria-hidden="true"><g fill="#FA502E"><rect x="2" y="0" width="6" height="2"/><rect x="0" y="2" width="2" height="1"/><rect x="2" y="3" width="4" height="2"/><rect x="6" y="5" width="2" height="1"/><rect x="0" y="6" width="6" height="2"/></g></svg><span class="smwm">smartware</span></span><span class="pstate"><i></i>Autonomously improving</span></div>
-      <p class="ptag">Self-improving memory for agents and apps.</p>
-      <dl>
-        <div><dt>cadence</dt><dd>weekly</dd></div>
-        <div><dt>evaluators</dt><dd>LoCoMo recall, conformance suite, sealed test set</dd></div>
-        <div><dt>signals</dt><dd>frontier research, product feedback, community requests</dd></div>
-      </dl>
-      <a class="plink" href="https://smartware.software">smartware.software <span aria-hidden="true">&#8599;</span></a>
-    </article>
-    <article class="proj ex">
-      <div class="pbrand"><span class="exlogo" role="img" aria-label="expresso"></span><span class="pstate"><i></i>Autonomously improving</span></div>
-      <p class="ptag">The language for agents that act.</p>
-      <dl>
-        <div><dt>cadence</dt><dd>weekly</dd></div>
-        <div><dt>evaluators</dt><dd>conformance fixtures, verifier break attempts</dd></div>
-        <div><dt>signals</dt><dd>language research, design-partner feedback, community requests</dd></div>
-      </dl>
-      <a class="plink" href="https://expresso.build">expresso.build <span aria-hidden="true">&#8599;</span></a>
-    </article>
-    <article class="proj lp">
-      <div class="pbrand"><svg class="lpwm" viewBox="0 30 340 160" role="img" aria-label="loopy"><g fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><use href="#letters" stroke="#EFEAF4"/><use href="#loop" stroke="#EE9A2E"/></g></svg><span class="pstate"><i></i>Autonomously improving</span></div>
-      <p class="ptag">This website. Loopy runs on its own site, scored against its own spec.</p>
-      <dl>
-        <div><dt>cadence</dt><dd>weekly</dd></div>
-        <div><dt>evaluators</dt><dd>site score, page weight, structure, repository tests and Lighthouse</dd></div>
-        <div><dt>signals</dt><dd>community requests, site audits</dd></div>
-      </dl>
-      <div class="plinks"><a class="plink" href="https://loopy.systems/">loopy.systems <span aria-hidden="true">&#8599;</span></a><a class="plink" href="https://github.com/technodotventures/loopy/blob/main/loopy.yml">loopy.yml <span aria-hidden="true">&#8599;</span></a></div>
-    </article>
-  </div>
-  <p class="cap">Anyone can file a request or point any of these loops at a paper. A triage agent merges duplicates and adds it to the next cycle.</p>
-</div></section>
+      <section id="projects">
+        <div class="wrap">
+          <p class="tag">autonomously improving</p>
+          <h2>Projects using Loopy.</h2>
+          <p class="lede">
+            <a href="https://techno.ventures">Techno Ventures</a> runs Loopy on these projects. Each team chooses its own schedule, evaluators and spending limits.
+          </p>
+          <div class="g2">
+            <article class="proj sm">
+              <div class="pbrand">
+                <span class="smlock">
+                  <svg viewBox="0 0 8 8" aria-hidden="true">
+                    <g fill="#FA502E">
+                      <rect x="2" y="0" width="6" height="2" />
+                      <rect x="0" y="2" width="2" height="1" />
+                      <rect x="2" y="3" width="4" height="2" />
+                      <rect x="6" y="5" width="2" height="1" />
+                      <rect x="0" y="6" width="6" height="2" />
+                    </g>
+                  </svg>
+                  <span class="smwm">smartware</span>
+                </span>
+                <span class="pstate">
+                  <i></i>
+                  Autonomously improving
+                </span>
+              </div>
+              <p class="ptag">Self-improving memory for agents and apps.</p>
+              <dl>
+                <div>
+                  <dt>cadence</dt>
+                  <dd>weekly</dd>
+                </div>
+                <div>
+                  <dt>evaluators</dt>
+                  <dd>LoCoMo recall, conformance suite, sealed test set</dd>
+                </div>
+                <div>
+                  <dt>signals</dt>
+                  <dd>frontier research, product feedback, community requests</dd>
+                </div>
+              </dl>
+              <a class="plink" href="https://smartware.software">
+                smartware.software
+                <span aria-hidden="true">&#8599;</span>
+              </a>
+            </article>
+            <article class="proj ex">
+              <div class="pbrand">
+                <span class="exlogo" role="img" aria-label="expresso"></span>
+                <span class="pstate">
+                  <i></i>
+                  Autonomously improving
+                </span>
+              </div>
+              <p class="ptag">The language for agents that act.</p>
+              <dl>
+                <div>
+                  <dt>cadence</dt>
+                  <dd>weekly</dd>
+                </div>
+                <div>
+                  <dt>evaluators</dt>
+                  <dd>conformance fixtures, verifier break attempts</dd>
+                </div>
+                <div>
+                  <dt>signals</dt>
+                  <dd>language research, design-partner feedback, community requests</dd>
+                </div>
+              </dl>
+              <a class="plink" href="https://expresso.build">
+                expresso.build
+                <span aria-hidden="true">&#8599;</span>
+              </a>
+            </article>
+            <article class="proj lp">
+              <div class="pbrand">
+                <svg class="lpwm" viewBox="0 30 340 160" role="img" aria-label="loopy">
+                  <g fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
+                    <use href="#letters" stroke="#EFEAF4" />
+                    <use href="#loop" stroke="#EE9A2E" />
+                  </g>
+                </svg>
+                <span class="pstate">
+                  <i></i>
+                  Autonomously improving
+                </span>
+              </div>
+              <p class="ptag">This website. Loopy runs on its own site, scored against its own spec.</p>
+              <dl>
+                <div>
+                  <dt>cadence</dt>
+                  <dd>weekly</dd>
+                </div>
+                <div>
+                  <dt>evaluators</dt>
+                  <dd>site score, page weight, structure, repository tests and Lighthouse</dd>
+                </div>
+                <div>
+                  <dt>signals</dt>
+                  <dd>community requests, site audits</dd>
+                </div>
+              </dl>
+              <div class="plinks">
+                <a class="plink" href="https://loopy.systems/">
+                  loopy.systems
+                  <span aria-hidden="true">&#8599;</span>
+                </a>
+                <a class="plink" href="https://github.com/technodotventures/loopy/blob/main/loopy.yml">
+                  loopy.yml
+                  <span aria-hidden="true">&#8599;</span>
+                </a>
+              </div>
+            </article>
+          </div>
+          <p class="cap">
+            Anyone can file a request or point any of these loops at a paper. A triage agent merges duplicates and adds
+            it to the next cycle.
+          </p>
+        </div>
+      </section>
 
-<section id="badge"><div class="wrap">
-  <p class="tag">brand kit</p>
-  <h2>Wear the loop.</h2>
-  <p class="lede">Running Loopy on your project? Say so. Put a badge in your README or footer and it links back here, so others can follow the loop.</p>
-  <div class="bnames">
-    <div><b>Autonomously improving with loopy</b><span>The standard. Use it wherever there's room.</span></div>
-    <div><b>In the loop</b><span>The compact cut, for tight spots like nav bars and package pages.</span></div>
-  </div>
-  <ul class="badges"><li class="bt dark"><div class="bprev"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMjIiIGhlaWdodD0iMjgiIHZpZXdCb3g9IjAgMCAyMjIgMjgiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iQXV0b25vbW91c2x5IGltcHJvdmluZyB3aXRoIExvb3B5Ij48dGl0bGU+QXV0b25vbW91c2x5IGltcHJvdmluZyB3aXRoIExvb3B5PC90aXRsZT48cmVjdCB4PSIuNSIgeT0iLjUiIHdpZHRoPSIyMjEiIGhlaWdodD0iMjciIHJ4PSI0IiBmaWxsPSIjMkIxQTMzIiBzdHJva2U9IiMyQjFBMzMiLz48dGV4dCB4PSIxMCIgeT0iMTguNSIgZmlsbD0iI0VGRUFGNCIgZm9udC1mYW1pbHk9IidJQk0gUGxleCBTYW5zJyxIZWx2ZXRpY2EsQXJpYWwsc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+QXV0b25vbW91c2x5IGltcHJvdmluZyB3aXRoPC90ZXh0PjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE2OS4xMSwwLjMpIHNjYWxlKDAuMTMpIj48cGF0aCBkPSJNMjAgNTAgSDM0IFYxMjYgUTM0IDE0MCA0OCAxNDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0VGRUFGNCIgc3Ryb2tlLXdpZHRoPSIxMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggZD0iTTIwOSA5MCBWMTc2IiBmaWxsPSJub25lIiBzdHJva2U9IiNFRkVBRjQiIHN0cm9rZS13aWR0aD0iMTIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGQ9Ik0yMDkgMTE1IEEyNSAyNSAwIDEgMSAyMDkgMTE1LjEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0VGRUFGNCIgc3Ryb2tlLXdpZHRoPSIxMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggZD0iTTI3NiA5MCBMMjk4IDE0MCBNMzIwIDkwIEwyOTAgMTc2IiBmaWxsPSJub25lIiBzdHJva2U9IiNFRkVBRjQiIHN0cm9rZS13aWR0aD0iMTIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGNsYXNzPSJpbmYiIGQ9Ik0xMDguMDEgMTAzLjM2IEwxMDcuNjQgMTAzLjAzIE0xMzUuODAgMTI4LjI1IEwxNDAuNjUgMTMyLjYwIEEyOSAyOSAwIDEgMCAxMzYuMDUgOTQuNjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0VFOUEyRSIgc3Ryb2tlLXdpZHRoPSIxMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggY2xhc3M9ImluZiIgZD0iTTEzNi4wNSA5NC42NSBMMTExLjM0IDEzMC44NCBBMjEgMjEgMCAxIDEgMTA4LjAxIDEwMy4zNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRUU5QTJFIiBzdHJva2Utd2lkdGg9IjEyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L2c+PC9zdmc+" alt="Autonomously improving with Loopy" height="28" loading="lazy"></div><div class="bmeta"><span>for light sites</span><span class="bbtn">
-    <button class="copy" type="button" data-copy="&lt;a href=&quot;https://github.com/technodotventures/loopy&quot;&gt;&lt;img src=&quot;https://raw.githubusercontent.com/technodotventures/loopy/main/brand/badges/improving-dark.svg&quot; alt=&quot;Autonomously improving with Loopy&quot; height=&quot;28&quot;&gt;&lt;/a&gt;" aria-label="Copy HTML for the &quot;Autonomously improving&quot; badge, for light sites">HTML</button>
-    <button class="copy" type="button" data-copy="[![Autonomously improving with Loopy](https://raw.githubusercontent.com/technodotventures/loopy/main/brand/badges/improving-dark.svg)](https://github.com/technodotventures/loopy)" aria-label="Copy Markdown for the &quot;Autonomously improving&quot; badge, for light sites">Markdown</button></span></div></li>
-  <li class="bt dark"><div class="bprev"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDQiIGhlaWdodD0iMjgiIHZpZXdCb3g9IjAgMCAxMDQgMjgiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iSW4gdGhlIGxvb3Agd2l0aCBMb29weSI+PHRpdGxlPkluIHRoZSBsb29wIHdpdGggTG9vcHk8L3RpdGxlPjxyZWN0IHg9Ii41IiB5PSIuNSIgd2lkdGg9IjEwMyIgaGVpZ2h0PSIyNyIgcng9IjQiIGZpbGw9IiMyQjFBMzMiIHN0cm9rZT0iIzJCMUEzMyIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEuMDgsLTMuOTIpIHNjYWxlKDAuMTYpIj48cGF0aCBjbGFzcz0iaW5mIiBkPSJNMTA4LjAxIDEwMy4zNiBMMTA2LjU2IDEwMi4wNiBNMTM2Ljg4IDEyOS4yMiBMMTQwLjY1IDEzMi42MCBBMjkgMjkgMCAxIDAgMTM2LjA1IDk0LjY1IiBmaWxsPSJub25lIiBzdHJva2U9IiNFRTlBMkUiIHN0cm9rZS13aWR0aD0iMTMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGNsYXNzPSJpbmYiIGQ9Ik0xMzYuMDUgOTQuNjUgTDExMS4zNCAxMzAuODQgQTIxIDIxIDAgMSAxIDEwOC4wMSAxMDMuMzYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0VFOUEyRSIgc3Ryb2tlLXdpZHRoPSIxMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9nPjx0ZXh0IHg9IjM3LjQiIHk9IjE4LjUiIGZpbGw9IiNFRkVBRjQiIGZvbnQtZmFtaWx5PSInSUJNIFBsZXggU2FucycsSGVsdmV0aWNhLEFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPkluIHRoZSBsb29wPC90ZXh0Pjwvc3ZnPg==" alt="In the loop with Loopy" height="28" loading="lazy"></div><div class="bmeta"><span>for light sites</span><span class="bbtn">
-    <button class="copy" type="button" data-copy="&lt;a href=&quot;https://github.com/technodotventures/loopy&quot;&gt;&lt;img src=&quot;https://raw.githubusercontent.com/technodotventures/loopy/main/brand/badges/in-the-loop-dark.svg&quot; alt=&quot;In the loop with Loopy&quot; height=&quot;28&quot;&gt;&lt;/a&gt;" aria-label="Copy HTML for the &quot;In the loop&quot; badge, for light sites">HTML</button>
-    <button class="copy" type="button" data-copy="[![In the loop with Loopy](https://raw.githubusercontent.com/technodotventures/loopy/main/brand/badges/in-the-loop-dark.svg)](https://github.com/technodotventures/loopy)" aria-label="Copy Markdown for the &quot;In the loop&quot; badge, for light sites">Markdown</button></span></div></li>
-  <li class="bt light"><div class="bprev"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMjIiIGhlaWdodD0iMjgiIHZpZXdCb3g9IjAgMCAyMjIgMjgiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iQXV0b25vbW91c2x5IGltcHJvdmluZyB3aXRoIExvb3B5Ij48dGl0bGU+QXV0b25vbW91c2x5IGltcHJvdmluZyB3aXRoIExvb3B5PC90aXRsZT48cmVjdCB4PSIuNSIgeT0iLjUiIHdpZHRoPSIyMjEiIGhlaWdodD0iMjciIHJ4PSI0IiBmaWxsPSIjRUZFQUY0IiBzdHJva2U9IiMyQjFBMzMiLz48dGV4dCB4PSIxMCIgeT0iMTguNSIgZmlsbD0iIzJCMUEzMyIgZm9udC1mYW1pbHk9IidJQk0gUGxleCBTYW5zJyxIZWx2ZXRpY2EsQXJpYWwsc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+QXV0b25vbW91c2x5IGltcHJvdmluZyB3aXRoPC90ZXh0PjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE2OS4xMSwwLjMpIHNjYWxlKDAuMTMpIj48cGF0aCBkPSJNMjAgNTAgSDM0IFYxMjYgUTM0IDE0MCA0OCAxNDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzJCMUEzMyIgc3Ryb2tlLXdpZHRoPSIxMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggZD0iTTIwOSA5MCBWMTc2IiBmaWxsPSJub25lIiBzdHJva2U9IiMyQjFBMzMiIHN0cm9rZS13aWR0aD0iMTIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGQ9Ik0yMDkgMTE1IEEyNSAyNSAwIDEgMSAyMDkgMTE1LjEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzJCMUEzMyIgc3Ryb2tlLXdpZHRoPSIxMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggZD0iTTI3NiA5MCBMMjk4IDE0MCBNMzIwIDkwIEwyOTAgMTc2IiBmaWxsPSJub25lIiBzdHJva2U9IiMyQjFBMzMiIHN0cm9rZS13aWR0aD0iMTIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGNsYXNzPSJpbmYiIGQ9Ik0xMDguMDEgMTAzLjM2IEwxMDcuNjQgMTAzLjAzIE0xMzUuODAgMTI4LjI1IEwxNDAuNjUgMTMyLjYwIEEyOSAyOSAwIDEgMCAxMzYuMDUgOTQuNjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0Q5ODUyQSIgc3Ryb2tlLXdpZHRoPSIxMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggY2xhc3M9ImluZiIgZD0iTTEzNi4wNSA5NC42NSBMMTExLjM0IDEzMC44NCBBMjEgMjEgMCAxIDEgMTA4LjAxIDEwMy4zNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRDk4NTJBIiBzdHJva2Utd2lkdGg9IjEyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L2c+PC9zdmc+" alt="Autonomously improving with Loopy" height="28" loading="lazy"></div><div class="bmeta"><span>for dark sites</span><span class="bbtn">
-    <button class="copy" type="button" data-copy="&lt;a href=&quot;https://github.com/technodotventures/loopy&quot;&gt;&lt;img src=&quot;https://raw.githubusercontent.com/technodotventures/loopy/main/brand/badges/improving-light.svg&quot; alt=&quot;Autonomously improving with Loopy&quot; height=&quot;28&quot;&gt;&lt;/a&gt;" aria-label="Copy HTML for the &quot;Autonomously improving&quot; badge, for dark sites">HTML</button>
-    <button class="copy" type="button" data-copy="[![Autonomously improving with Loopy](https://raw.githubusercontent.com/technodotventures/loopy/main/brand/badges/improving-light.svg)](https://github.com/technodotventures/loopy)" aria-label="Copy Markdown for the &quot;Autonomously improving&quot; badge, for dark sites">Markdown</button></span></div></li>
-  <li class="bt light"><div class="bprev"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDQiIGhlaWdodD0iMjgiIHZpZXdCb3g9IjAgMCAxMDQgMjgiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iSW4gdGhlIGxvb3Agd2l0aCBMb29weSI+PHRpdGxlPkluIHRoZSBsb29wIHdpdGggTG9vcHk8L3RpdGxlPjxyZWN0IHg9Ii41IiB5PSIuNSIgd2lkdGg9IjEwMyIgaGVpZ2h0PSIyNyIgcng9IjQiIGZpbGw9IiNFRkVBRjQiIHN0cm9rZT0iIzJCMUEzMyIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEuMDgsLTMuOTIpIHNjYWxlKDAuMTYpIj48cGF0aCBjbGFzcz0iaW5mIiBkPSJNMTA4LjAxIDEwMy4zNiBMMTA2LjU2IDEwMi4wNiBNMTM2Ljg4IDEyOS4yMiBMMTQwLjY1IDEzMi42MCBBMjkgMjkgMCAxIDAgMTM2LjA1IDk0LjY1IiBmaWxsPSJub25lIiBzdHJva2U9IiNEOTg1MkEiIHN0cm9rZS13aWR0aD0iMTMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGNsYXNzPSJpbmYiIGQ9Ik0xMzYuMDUgOTQuNjUgTDExMS4zNCAxMzAuODQgQTIxIDIxIDAgMSAxIDEwOC4wMSAxMDMuMzYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0Q5ODUyQSIgc3Ryb2tlLXdpZHRoPSIxMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9nPjx0ZXh0IHg9IjM3LjQiIHk9IjE4LjUiIGZpbGw9IiMyQjFBMzMiIGZvbnQtZmFtaWx5PSInSUJNIFBsZXggU2FucycsSGVsdmV0aWNhLEFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPkluIHRoZSBsb29wPC90ZXh0Pjwvc3ZnPg==" alt="In the loop with Loopy" height="28" loading="lazy"></div><div class="bmeta"><span>for dark sites</span><span class="bbtn">
-    <button class="copy" type="button" data-copy="&lt;a href=&quot;https://github.com/technodotventures/loopy&quot;&gt;&lt;img src=&quot;https://raw.githubusercontent.com/technodotventures/loopy/main/brand/badges/in-the-loop-light.svg&quot; alt=&quot;In the loop with Loopy&quot; height=&quot;28&quot;&gt;&lt;/a&gt;" aria-label="Copy HTML for the &quot;In the loop&quot; badge, for dark sites">HTML</button>
-    <button class="copy" type="button" data-copy="[![In the loop with Loopy](https://raw.githubusercontent.com/technodotventures/loopy/main/brand/badges/in-the-loop-light.svg)](https://github.com/technodotventures/loopy)" aria-label="Copy Markdown for the &quot;In the loop&quot; badge, for dark sites">Markdown</button></span></div></li></ul>
-  <p class="cap">Copy the HTML for websites or the Markdown for READMEs. Keep the wording as is and don't recolour the loop. The full kit, with the wordmark, icon and colours, lives in the <a href="brand/">brand kit</a>.</p>
-</div></section>
+      <section id="badge">
+        <div class="wrap">
+          <p class="tag">brand kit</p>
+          <h2>Add a badge.</h2>
+          <p class="lede">
+            Running Loopy on your project? Say so. Add a badge to your README or footer to link to the Loopy repository.
+          </p>
+          <div class="bnames">
+            <div>
+              <b>Autonomously improving with loopy</b>
+              <span>The standard. Use it wherever there's room.</span>
+            </div>
+            <div>
+              <b>In the loop</b>
+              <span>The compact cut, for tight spots like nav bars and package pages.</span>
+            </div>
+          </div>
+          <ul class="badges">
+            <li class="bt dark">
+              <div class="bprev">
+                <img
+                  src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMjIiIGhlaWdodD0iMjgiIHZpZXdCb3g9IjAgMCAyMjIgMjgiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iQXV0b25vbW91c2x5IGltcHJvdmluZyB3aXRoIExvb3B5Ij48dGl0bGU+QXV0b25vbW91c2x5IGltcHJvdmluZyB3aXRoIExvb3B5PC90aXRsZT48cmVjdCB4PSIuNSIgeT0iLjUiIHdpZHRoPSIyMjEiIGhlaWdodD0iMjciIHJ4PSI0IiBmaWxsPSIjMkIxQTMzIiBzdHJva2U9IiMyQjFBMzMiLz48dGV4dCB4PSIxMCIgeT0iMTguNSIgZmlsbD0iI0VGRUFGNCIgZm9udC1mYW1pbHk9IidJQk0gUGxleCBTYW5zJyxIZWx2ZXRpY2EsQXJpYWwsc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+QXV0b25vbW91c2x5IGltcHJvdmluZyB3aXRoPC90ZXh0PjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE2OS4xMSwwLjMpIHNjYWxlKDAuMTMpIj48cGF0aCBkPSJNMjAgNTAgSDM0IFYxMjYgUTM0IDE0MCA0OCAxNDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0VGRUFGNCIgc3Ryb2tlLXdpZHRoPSIxMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggZD0iTTIwOSA5MCBWMTc2IiBmaWxsPSJub25lIiBzdHJva2U9IiNFRkVBRjQiIHN0cm9rZS13aWR0aD0iMTIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGQ9Ik0yMDkgMTE1IEEyNSAyNSAwIDEgMSAyMDkgMTE1LjEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0VGRUFGNCIgc3Ryb2tlLXdpZHRoPSIxMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggZD0iTTI3NiA5MCBMMjk4IDE0MCBNMzIwIDkwIEwyOTAgMTc2IiBmaWxsPSJub25lIiBzdHJva2U9IiNFRkVBRjQiIHN0cm9rZS13aWR0aD0iMTIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGNsYXNzPSJpbmYiIGQ9Ik0xMDguMDEgMTAzLjM2IEwxMDcuNjQgMTAzLjAzIE0xMzUuODAgMTI4LjI1IEwxNDAuNjUgMTMyLjYwIEEyOSAyOSAwIDEgMCAxMzYuMDUgOTQuNjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0VFOUEyRSIgc3Ryb2tlLXdpZHRoPSIxMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggY2xhc3M9ImluZiIgZD0iTTEzNi4wNSA5NC42NSBMMTExLjM0IDEzMC44NCBBMjEgMjEgMCAxIDEgMTA4LjAxIDEwMy4zNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRUU5QTJFIiBzdHJva2Utd2lkdGg9IjEyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L2c+PC9zdmc+"
+                  alt="Autonomously improving with Loopy"
+                  height="28"
+                  loading="lazy"
+                />
+              </div>
+              <div class="bmeta">
+                <span>for light sites</span>
+                <span class="bbtn">
+                  <button
+                    class="copy"
+                    type="button"
+                    data-copy='&lt;a href="https://github.com/technodotventures/loopy"&gt;&lt;img src="https://raw.githubusercontent.com/technodotventures/loopy/main/brand/badges/improving-dark.svg" alt="Autonomously improving with Loopy" height="28"&gt;&lt;/a&gt;'
+                    aria-label='Copy HTML for the "Autonomously improving" badge, for light sites'
+                  >
+                    HTML
+                  </button>
+                  <button
+                    class="copy"
+                    type="button"
+                    data-copy="[![Autonomously improving with Loopy](https://raw.githubusercontent.com/technodotventures/loopy/main/brand/badges/improving-dark.svg)](https://github.com/technodotventures/loopy)"
+                    aria-label='Copy Markdown for the "Autonomously improving" badge, for light sites'
+                  >
+                    Markdown
+                  </button>
+                </span>
+              </div>
+            </li>
+            <li class="bt dark">
+              <div class="bprev">
+                <img
+                  src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDQiIGhlaWdodD0iMjgiIHZpZXdCb3g9IjAgMCAxMDQgMjgiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iSW4gdGhlIGxvb3Agd2l0aCBMb29weSI+PHRpdGxlPkluIHRoZSBsb29wIHdpdGggTG9vcHk8L3RpdGxlPjxyZWN0IHg9Ii41IiB5PSIuNSIgd2lkdGg9IjEwMyIgaGVpZ2h0PSIyNyIgcng9IjQiIGZpbGw9IiMyQjFBMzMiIHN0cm9rZT0iIzJCMUEzMyIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEuMDgsLTMuOTIpIHNjYWxlKDAuMTYpIj48cGF0aCBjbGFzcz0iaW5mIiBkPSJNMTA4LjAxIDEwMy4zNiBMMTA2LjU2IDEwMi4wNiBNMTM2Ljg4IDEyOS4yMiBMMTQwLjY1IDEzMi42MCBBMjkgMjkgMCAxIDAgMTM2LjA1IDk0LjY1IiBmaWxsPSJub25lIiBzdHJva2U9IiNFRTlBMkUiIHN0cm9rZS13aWR0aD0iMTMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGNsYXNzPSJpbmYiIGQ9Ik0xMzYuMDUgOTQuNjUgTDExMS4zNCAxMzAuODQgQTIxIDIxIDAgMSAxIDEwOC4wMSAxMDMuMzYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0VFOUEyRSIgc3Ryb2tlLXdpZHRoPSIxMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9nPjx0ZXh0IHg9IjM3LjQiIHk9IjE4LjUiIGZpbGw9IiNFRkVBRjQiIGZvbnQtZmFtaWx5PSInSUJNIFBsZXggU2FucycsSGVsdmV0aWNhLEFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPkluIHRoZSBsb29wPC90ZXh0Pjwvc3ZnPg=="
+                  alt="In the loop with Loopy"
+                  height="28"
+                  loading="lazy"
+                />
+              </div>
+              <div class="bmeta">
+                <span>for light sites</span>
+                <span class="bbtn">
+                  <button
+                    class="copy"
+                    type="button"
+                    data-copy='&lt;a href="https://github.com/technodotventures/loopy"&gt;&lt;img src="https://raw.githubusercontent.com/technodotventures/loopy/main/brand/badges/in-the-loop-dark.svg" alt="In the loop with Loopy" height="28"&gt;&lt;/a&gt;'
+                    aria-label='Copy HTML for the "In the loop" badge, for light sites'
+                  >
+                    HTML
+                  </button>
+                  <button
+                    class="copy"
+                    type="button"
+                    data-copy="[![In the loop with Loopy](https://raw.githubusercontent.com/technodotventures/loopy/main/brand/badges/in-the-loop-dark.svg)](https://github.com/technodotventures/loopy)"
+                    aria-label='Copy Markdown for the "In the loop" badge, for light sites'
+                  >
+                    Markdown
+                  </button>
+                </span>
+              </div>
+            </li>
+            <li class="bt light">
+              <div class="bprev">
+                <img
+                  src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMjIiIGhlaWdodD0iMjgiIHZpZXdCb3g9IjAgMCAyMjIgMjgiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iQXV0b25vbW91c2x5IGltcHJvdmluZyB3aXRoIExvb3B5Ij48dGl0bGU+QXV0b25vbW91c2x5IGltcHJvdmluZyB3aXRoIExvb3B5PC90aXRsZT48cmVjdCB4PSIuNSIgeT0iLjUiIHdpZHRoPSIyMjEiIGhlaWdodD0iMjciIHJ4PSI0IiBmaWxsPSIjRUZFQUY0IiBzdHJva2U9IiMyQjFBMzMiLz48dGV4dCB4PSIxMCIgeT0iMTguNSIgZmlsbD0iIzJCMUEzMyIgZm9udC1mYW1pbHk9IidJQk0gUGxleCBTYW5zJyxIZWx2ZXRpY2EsQXJpYWwsc2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMiI+QXV0b25vbW91c2x5IGltcHJvdmluZyB3aXRoPC90ZXh0PjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE2OS4xMSwwLjMpIHNjYWxlKDAuMTMpIj48cGF0aCBkPSJNMjAgNTAgSDM0IFYxMjYgUTM0IDE0MCA0OCAxNDAiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzJCMUEzMyIgc3Ryb2tlLXdpZHRoPSIxMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggZD0iTTIwOSA5MCBWMTc2IiBmaWxsPSJub25lIiBzdHJva2U9IiMyQjFBMzMiIHN0cm9rZS13aWR0aD0iMTIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGQ9Ik0yMDkgMTE1IEEyNSAyNSAwIDEgMSAyMDkgMTE1LjEiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzJCMUEzMyIgc3Ryb2tlLXdpZHRoPSIxMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggZD0iTTI3NiA5MCBMMjk4IDE0MCBNMzIwIDkwIEwyOTAgMTc2IiBmaWxsPSJub25lIiBzdHJva2U9IiMyQjFBMzMiIHN0cm9rZS13aWR0aD0iMTIiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGNsYXNzPSJpbmYiIGQ9Ik0xMDguMDEgMTAzLjM2IEwxMDcuNjQgMTAzLjAzIE0xMzUuODAgMTI4LjI1IEwxNDAuNjUgMTMyLjYwIEEyOSAyOSAwIDEgMCAxMzYuMDUgOTQuNjUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0Q5ODUyQSIgc3Ryb2tlLXdpZHRoPSIxMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PHBhdGggY2xhc3M9ImluZiIgZD0iTTEzNi4wNSA5NC42NSBMMTExLjM0IDEzMC44NCBBMjEgMjEgMCAxIDEgMTA4LjAxIDEwMy4zNiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjRDk4NTJBIiBzdHJva2Utd2lkdGg9IjEyIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiLz48L2c+PC9zdmc+"
+                  alt="Autonomously improving with Loopy"
+                  height="28"
+                  loading="lazy"
+                />
+              </div>
+              <div class="bmeta">
+                <span>for dark sites</span>
+                <span class="bbtn">
+                  <button
+                    class="copy"
+                    type="button"
+                    data-copy='&lt;a href="https://github.com/technodotventures/loopy"&gt;&lt;img src="https://raw.githubusercontent.com/technodotventures/loopy/main/brand/badges/improving-light.svg" alt="Autonomously improving with Loopy" height="28"&gt;&lt;/a&gt;'
+                    aria-label='Copy HTML for the "Autonomously improving" badge, for dark sites'
+                  >
+                    HTML
+                  </button>
+                  <button
+                    class="copy"
+                    type="button"
+                    data-copy="[![Autonomously improving with Loopy](https://raw.githubusercontent.com/technodotventures/loopy/main/brand/badges/improving-light.svg)](https://github.com/technodotventures/loopy)"
+                    aria-label='Copy Markdown for the "Autonomously improving" badge, for dark sites'
+                  >
+                    Markdown
+                  </button>
+                </span>
+              </div>
+            </li>
+            <li class="bt light">
+              <div class="bprev">
+                <img
+                  src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDQiIGhlaWdodD0iMjgiIHZpZXdCb3g9IjAgMCAxMDQgMjgiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0iSW4gdGhlIGxvb3Agd2l0aCBMb29weSI+PHRpdGxlPkluIHRoZSBsb29wIHdpdGggTG9vcHk8L3RpdGxlPjxyZWN0IHg9Ii41IiB5PSIuNSIgd2lkdGg9IjEwMyIgaGVpZ2h0PSIyNyIgcng9IjQiIGZpbGw9IiNFRkVBRjQiIHN0cm9rZT0iIzJCMUEzMyIvPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDEuMDgsLTMuOTIpIHNjYWxlKDAuMTYpIj48cGF0aCBjbGFzcz0iaW5mIiBkPSJNMTA4LjAxIDEwMy4zNiBMMTA2LjU2IDEwMi4wNiBNMTM2Ljg4IDEyOS4yMiBMMTQwLjY1IDEzMi42MCBBMjkgMjkgMCAxIDAgMTM2LjA1IDk0LjY1IiBmaWxsPSJub25lIiBzdHJva2U9IiNEOTg1MkEiIHN0cm9rZS13aWR0aD0iMTMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPjxwYXRoIGNsYXNzPSJpbmYiIGQ9Ik0xMzYuMDUgOTQuNjUgTDExMS4zNCAxMzAuODQgQTIxIDIxIDAgMSAxIDEwOC4wMSAxMDMuMzYiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI0Q5ODUyQSIgc3Ryb2tlLXdpZHRoPSIxMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PC9nPjx0ZXh0IHg9IjM3LjQiIHk9IjE4LjUiIGZpbGw9IiMyQjFBMzMiIGZvbnQtZmFtaWx5PSInSUJNIFBsZXggU2FucycsSGVsdmV0aWNhLEFyaWFsLHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMTIiPkluIHRoZSBsb29wPC90ZXh0Pjwvc3ZnPg=="
+                  alt="In the loop with Loopy"
+                  height="28"
+                  loading="lazy"
+                />
+              </div>
+              <div class="bmeta">
+                <span>for dark sites</span>
+                <span class="bbtn">
+                  <button
+                    class="copy"
+                    type="button"
+                    data-copy='&lt;a href="https://github.com/technodotventures/loopy"&gt;&lt;img src="https://raw.githubusercontent.com/technodotventures/loopy/main/brand/badges/in-the-loop-light.svg" alt="In the loop with Loopy" height="28"&gt;&lt;/a&gt;'
+                    aria-label='Copy HTML for the "In the loop" badge, for dark sites'
+                  >
+                    HTML
+                  </button>
+                  <button
+                    class="copy"
+                    type="button"
+                    data-copy="[![In the loop with Loopy](https://raw.githubusercontent.com/technodotventures/loopy/main/brand/badges/in-the-loop-light.svg)](https://github.com/technodotventures/loopy)"
+                    aria-label='Copy Markdown for the "In the loop" badge, for dark sites'
+                  >
+                    Markdown
+                  </button>
+                </span>
+              </div>
+            </li>
+          </ul>
+          <p class="cap">
+            Copy the HTML for websites or the Markdown for READMEs. Keep the wording as is and don't recolour the loop.
+            The full kit, with the wordmark, icon and colours, lives in the
+            <a href="brand/">brand kit</a>.
+          </p>
+        </div>
+      </section>
 
-<section id="spec"><div class="wrap">
-  <p class="tag">the spec</p>
-  <h2>Four levels of trust.</h2>
-  <p class="lede">Loopy is a protocol first. Run the reference tools or build your own; meet the requirements and say which level you run.</p>
-  <div class="levels">
-    <div class="lv"><b>L1</b><h3>Loop</h3><p>Manifest, append-only ledger, an evaluator, keep or revert, hard budgets.</p></div>
-    <div class="lv"><b>L2</b><h3>Governed</h3><p>Frozen paths, required checks, human sign-off, every change linked to its signals.</p></div>
-    <div class="lv"><b>L3</b><h3>Open</h3><p>Public feed, public intake and a public board.</p></div>
-    <div class="lv"><b>L4</b><h3>Learning</h3><p>Lessons carried between cycles, sealed evaluators, and a loop that tunes its own prompts.</p></div>
-  </div>
-  <p class="cap" style="margin-top:24px"><a href="https://github.com/technodotventures/loopy/blob/main/SPEC.md">Read the full spec</a> · <a href="https://github.com/technodotventures/loopy/blob/main/AGENTS.md">Agent setup guide</a></p>
-</div></section>
-</main>
+      <section id="spec">
+        <div class="wrap">
+          <p class="tag">the spec</p>
+          <h2>Four levels of trust.</h2>
+          <p class="lede">
+            Loopy is a protocol first. Run the reference tools or build your own; meet the requirements and say which
+            level you run.
+          </p>
+          <div class="levels">
+            <div class="lv">
+              <b>L1</b>
+              <h3>Loop</h3>
+              <p>Manifest, append-only ledger, an evaluator, keep or revert, hard budgets.</p>
+            </div>
+            <div class="lv">
+              <b>L2</b>
+              <h3>Governed</h3>
+              <p>Frozen paths, required checks, human sign-off, every change linked to its signals.</p>
+            </div>
+            <div class="lv">
+              <b>L3</b>
+              <h3>Open</h3>
+              <p>Public feed, public intake and a public board.</p>
+            </div>
+            <div class="lv">
+              <b>L4</b>
+              <h3>Learning</h3>
+              <p>Lessons carried between cycles, sealed evaluators, and a loop that tunes its own prompts.</p>
+            </div>
+          </div>
+          <p class="cap" style="margin-top: 24px">
+            <a href="https://github.com/technodotventures/loopy/blob/main/SPEC.md">Read the full spec</a>
+            ·
+            <a href="https://github.com/technodotventures/loopy/blob/main/AGENTS.md">Agent setup guide</a>
+          </p>
+        </div>
+      </section>
+    </main>
 
-<section class="end"><div class="wrap">
-  <h2>Close the loop. Open the frontier.</h2>
-  <p style="max-width:48ch;font-size:19px;margin-bottom:32px">Give your project a cadence, a budget and a definition of better. Then let it run.</p>
-  <p class="asklbl">Give this to your agent</p>
-  <div class="row askrow">
-    <div class="prompt"><p><span aria-hidden="true">&gt;</span>Read github.com/<wbr>technodotventures/<wbr>loopy and set up a loop that improves this project.</p><button class="copy pcopy" type="button" data-copy="Read github.com/technodotventures/loopy and set up a loop that improves this project." aria-label="Copy prompt"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5"/><path d="M10.5 2.5h-6a2 2 0 0 0-2 2v6"/></svg><em>Copy</em></button></div>
-    <a class="btn btn-ink" href="https://github.com/technodotventures/loopy"><svg viewBox="0 0 16 16" aria-hidden="true"><use href="#github"/></svg>View on GitHub</a>
-  </div>
-</div></section>
+    <section class="end">
+      <div class="wrap">
+        <h2>Start your first loop.</h2>
+        <p class="lede">
+          Ask your agent to draft a setup PR. Review the tests, spending limits and schedule before you merge.
+        </p>
+        <p class="asklbl">Give this to your agent</p>
+        <div class="row askrow">
+          <div class="prompt">
+            <p>
+              <span aria-hidden="true">&gt;</span>
+              Read github.com/<wbr>technodotventures/<wbr>loopy and set up a loop that improves this project.
+            </p>
+            <button
+              class="copy pcopy"
+              type="button"
+              data-copy="Read github.com/technodotventures/loopy and set up a loop that improves this project."
+              aria-label="Copy prompt"
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <rect x="5" y="5" width="8.5" height="8.5" rx="1.5" />
+                <path d="M10.5 2.5h-6a2 2 0 0 0-2 2v6" />
+              </svg>
+              <em>Copy</em>
+            </button>
+          </div>
+          <a class="btn btn-ink" href="https://github.com/technodotventures/loopy">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><use href="#github" /></svg>
+            View on GitHub
+          </a>
+        </div>
+      </div>
+    </section>
 
-<footer class="wrap"><span class="by"><span>Loopy is an open protocol from</span><a class="tvl" href="https://techno.ventures" aria-label="Techno Ventures website"><span class="tv" role="img" aria-label="techno.ventures"></span></a><span>· Apache-2.0</span></span><span class="fl"><a href="https://github.com/technodotventures/loopy">GitHub</a><a href="https://github.com/technodotventures/loopy/blob/main/SPEC.md">Spec</a><a href="brand/">Brand kit</a></span></footer>
+    <footer class="wrap">
+      <span class="by">
+        <span>Loopy is an open protocol from</span>
+        <a class="tvl" href="https://techno.ventures" aria-label="Techno Ventures website">
+          <span class="tv" role="img" aria-label="techno.ventures"></span>
+        </a>
+        <span>· Apache-2.0</span>
+      </span>
+      <span class="fl">
+        <a href="https://github.com/technodotventures/loopy">GitHub</a>
+        <a href="https://github.com/technodotventures/loopy/blob/main/SPEC.md">Spec</a>
+        <a href="brand/">Brand kit</a>
+      </span>
+    </footer>
 
-<div id="copy-status" role="status"></div>
-<dialog aria-labelledby="copy-instructions">
-  <form method="dialog">
-    <label id="copy-instructions" for="snippet">Clipboard access is unavailable. Copy the selected text manually.</label>
-    <textarea id="snippet" readonly rows="5"></textarea>
-    <button>Close</button>
-  </form>
-</dialog>
-<script type="module" src="home.js"></script>
-</body>
+    <div id="copy-status" role="status"></div>
+    <dialog aria-labelledby="copy-instructions">
+      <form method="dialog">
+        <label id="copy-instructions" for="snippet">
+          Clipboard access is unavailable. Copy the selected text manually.
+        </label>
+        <textarea id="snippet" autofocus readonly rows="5"></textarea>
+        <button class="btn btn-line">Close</button>
+      </form>
+    </dialog>
+    <script type="module" src="home.js"></script>
+  </body>
 </html>

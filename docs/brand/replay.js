@@ -1,10 +1,7 @@
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const logo = document.querySelectorAll(".heroword .inf");
 const chart = document.getElementById("bestline");
-const marks = [...document.querySelectorAll(".chart .try, .chart .keep")]
-  .map(mark => ({ mark, x: mark.getBoundingClientRect().x }))
-  .sort((a, b) => a.x - b.x)
-  .map(({ mark }) => mark);
+const marks = document.querySelectorAll(".chart .try, .chart .keep");
 
 /** @param {Element | null} line @param {number} delay @param {number} duration */
 function trace(line, delay, duration) {

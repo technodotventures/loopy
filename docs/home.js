@@ -7,11 +7,33 @@ function element(id) {
   return item;
 }
 
+const menu = element("menu");
+const sections = element("sections");
+function closeMenu() {
+  menu.ariaExpanded = "false";
+}
+
+menu.addEventListener("click", () => {
+  menu.ariaExpanded = String(menu.ariaExpanded !== "true");
+});
+document.addEventListener("click", (event) => {
+  if (event.target !== menu) closeMenu();
+});
+document.addEventListener("focusin", (event) => {
+  if (event.target instanceof Node && event.target !== menu && !sections.contains(event.target)) closeMenu();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && menu.ariaExpanded === "true") {
+    closeMenu();
+    menu.focus();
+  }
+});
+
 for (const ticks of document.querySelectorAll(".ticks")) {
-  const interval = 24 / Number(ticks.getAttribute("data-n"));
+  const count = Number(ticks.getAttribute("data-n"));
   for (let hour = 0; hour < 24; hour++) {
     const tick = document.createElement("i");
-    if (hour % interval === 0) tick.className = "active";
+    if (count && hour % (24 / count) === 0) tick.className = "active";
     ticks.append(tick);
   }
 }
@@ -80,7 +102,7 @@ let spend = 0;
 function experiment() {
   if (runs % runsPerCycle === 0) spend = 0;
   const noise = Math.sqrt(-2 * Math.log(random() || 1e-6)) * Math.cos(2 * Math.PI * random());
-  const score = Math.min(0.995, 0.36 + 0.55 * (1 - Math.exp(-runs / 260)) + noise * 0.06);
+  const score = Math.min(0.995, 0.36 + 0.5 * (1 - Math.exp(-runs / 65)) + noise * 0.06);
   const improved = score > best;
   if (improved) {
     best = score;
@@ -105,52 +127,77 @@ function shape(tag, attributes, text) {
 }
 
 function draw() {
-  const low = Math.min(Math.max(0.2, best - 0.42), ...points.map(p => p.score));
+  const low = Math.min(Math.max(0.2, best - 0.42), ...points.map((p) => p.score));
   const high = Math.min(1, Math.max(low + 0.6, best + 0.02));
+  // Keep labels at the same size and fit the visible history to the plot.
+  const right = chart.clientWidth - 18;
+  const bottom = chart.clientHeight - 28;
   const first = points[0].index;
   /** @param {number} index */
-  const x = index => 52 + 968 * (index - first) / (visibleCount - 1);
+  const x = (index) => 46 + ((right - 46) * (index - first)) / points.length;
   /** @param {number} score */
-  const y = score => 24 + 240 * (high - score) / (high - low);
+  const y = (score) => 20 + ((bottom - 20) * (high - score)) / (high - low);
   const plot = document.createDocumentFragment();
   for (const value of [low, (low + high) / 2, high]) {
     plot.append(
-      shape("line", { x1: 52, x2: 1020, y1: y(value), y2: y(value), stroke: "var(--grid)" }),
-      shape("text", { x: 42, y: y(value) + 4, "text-anchor": "end", class: "ax" }, value.toFixed(2)),
+      shape("line", { x1: 46, x2: right, y1: y(value), y2: y(value), stroke: "var(--grid)" }),
+      shape("text", { x: 39, y: y(value) + 4, "text-anchor": "end", class: "ax" }, value.toFixed(2)),
     );
   }
   let path = "";
+  let crosses = "";
+  const marks = document.createDocumentFragment();
   for (const point of points) {
     const left = x(point.index);
-    if (point.index && point.index % runsPerCycle === 0) {
+    if (point.index % runsPerCycle === 0 && right - left >= 64) {
       plot.append(
-        shape("line", { x1: left - 4, x2: left - 4, y1: 24, y2: 264, stroke: "var(--grid-strong)", "stroke-dasharray": "3 5" }),
-        shape("text", { x: Math.min(975, left + 2), y: 286, class: "ax" }, `cycle ${1 + point.index / runsPerCycle}`),
+        shape("line", {
+          x1: left,
+          x2: left,
+          y1: 20,
+          y2: bottom,
+          stroke: "var(--grid-strong)",
+          "stroke-dasharray": "3 5",
+        }),
+        shape("text", { x: left, y: bottom + 19, class: "ax" }, `cycle ${1 + point.index / runsPerCycle}`),
       );
     }
-    path += path ? ` H${left} V${y(point.best)}` : `M${left} ${y(point.best)}`;
-  }
-  plot.append(shape("path", { d: path + " H1020", fill: "none", stroke: "var(--ink)", "stroke-width": 2.6 }));
-  for (const point of points) {
-    const cx = x(point.index);
+    if (!path) path = `M${left} ${y(point.best)}`;
+    else if (point.kept) path += ` H${left} V${y(point.best)}`;
     const cy = y(point.score);
-    plot.append(point.kept
-      ? shape("circle", { cx, cy, r: 5, fill: "var(--amber)", stroke: "var(--card)", "stroke-width": 1.5 })
-      : shape("path", { d: `M${cx-4} ${cy-4}l8 8m0 -8l-8 8`, stroke: "var(--quiet)", "stroke-width": 1.8, "stroke-linecap": "round" }));
+    if (point.kept) {
+      marks.append(
+        shape("circle", {
+          cx: left,
+          cy,
+          r: 4.5,
+          fill: "var(--amber)",
+          stroke: "var(--card)",
+          "stroke-width": 1.5,
+        }),
+      );
+    } else {
+      crosses += `M${left - 2.5} ${cy - 2.5}l5 5m0 -5l-5 5`;
+    }
   }
+  plot.append(
+    shape("path", { d: crosses, stroke: "var(--quiet)", "stroke-width": 1.4, "stroke-linecap": "round" }),
+    shape("path", { d: path + " H" + right, fill: "none", stroke: "var(--ink)", "stroke-width": 2 }),
+    marks,
+  );
   chart.replaceChildren(plot);
   runCount.textContent = String(runs);
   keptCount.textContent = String(kept);
   bestScore.textContent = best.toFixed(2);
   spent.textContent = `$${Math.round(spend)}`;
-  bar.style.width = `${100 * spend / budget}%`;
+  bar.style.width = `${(100 * spend) / budget}%`;
   const cycle = 1 + Math.floor((runs - 1) / runsPerCycle);
-  const day = 1 + Math.floor(((runs - 1) % runsPerCycle) * 7 / runsPerCycle);
+  const day = 1 + Math.floor((((runs - 1) % runsPerCycle) * 7) / runsPerCycle);
   cycleLabel.textContent = `cycle ${cycle} · day ${day} of 7`;
 }
 
 for (let i = 0; i < 40; i++) experiment();
-draw();
+new ResizeObserver(draw).observe(chart);
 const toggle = element("toggle-cycle");
 let manuallyPaused = false;
 let paused = reducedMotion.matches;
@@ -178,7 +225,7 @@ reducedMotion.addEventListener("change", () => {
   syncPlayback();
 });
 document.addEventListener("visibilitychange", syncPlayback);
-new IntersectionObserver(entries => {
+new IntersectionObserver((entries) => {
   onScreen = entries[entries.length - 1].isIntersecting;
   syncPlayback();
 }).observe(live);

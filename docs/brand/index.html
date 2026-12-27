@@ -1,305 +1,647 @@
 <!doctype html>
 <html lang="en-AU">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="The Loopy brand kit: wordmark, icon, colours, type and badges.">
-<meta property="og:title" content="Loopy brand kit">
-<meta property="og:description" content="The Loopy brand kit: wordmark, icon, colours, type and badges.">
-<meta property="og:url" content="https://loopy.systems/brand/">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="Loopy">
-<meta property="og:image" content="https://loopy.systems/og.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Loopy: every loop, autonomous evolution.">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="canonical" href="https://loopy.systems/brand/">
-<meta name="theme-color" content="#EFEAF4" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1B1320" media="(prefers-color-scheme: dark)">
-<link rel="icon" href="../favicon.svg" type="image/svg+xml">
-<title>Loopy brand kit · wordmark, colours, badges</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../common.css">
-<style>
-.bnav{padding-top:24px}.bnav .wrap{display:flex;gap:24px;flex-wrap:wrap;font:500 13px var(--mono)}
-.bnav a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--amber);text-decoration-thickness:2px;text-underline-offset:3px}
-.hero{padding-block:80px 64px}
-.heroword{width:clamp(240px,40vw,460px)}
-.hero h1{font-family:var(--display);font-weight:400;font-size:clamp(28px,3.6vw,46px);line-height:1.12;letter-spacing:-.01em;margin:36px 0 28px;max-width:22ch}
-.cmd{font:14px var(--mono);background:var(--ink);color:var(--paper);padding:11px 16px;border-radius:3px}
-.replay{font:13px var(--mono);background:none;border:1px solid var(--grid-strong);color:var(--quiet);padding:10px 14px;border-radius:3px;cursor:pointer}
-.replay:hover{color:var(--ink);border-color:var(--ink)}.replay:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
-.chartcard{margin-top:56px;background:var(--card);border:1px solid var(--grid-strong);border-radius:4px;padding:20px 20px 8px;overflow-x:auto}
-.chart{min-width:640px}
-.chart .ax{font:12px var(--mono);fill:var(--quiet)}
-.chart .try{stroke:var(--quiet);stroke-width:1.8;stroke-linecap:round}
-.chart circle{fill:var(--amber);stroke:var(--card);stroke-width:1.5}
-.chart .note{font:500 13px var(--mono);fill:var(--ink)}
-.chartcap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font:13px var(--mono);color:var(--quiet);padding:8px 4px 12px}
-.anat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center}
-@media (max-width:860px){.anat{grid-template-columns:1fr}}
-.cons{width:100%}
-.notes{display:grid;gap:22px}
-.notes > div{display:grid;grid-template-columns:44px 1fr;gap:14px;align-items:start}
-.notes svg{width:44px;height:30px}
-.notes h3{margin:0 0 4px;font:600 16px var(--sans)}
-.notes p{margin:0;font-size:15px;color:var(--quiet)}
-.wstage{display:grid;place-items:center;padding-block:48px}
-.wstage svg{width:min(100%,560px)}
-.specs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--grid-strong);margin-top:28px}
-.specs div{padding:16px 16px 0 0}
-.specs b{display:block;font:500 12.5px var(--mono);margin-bottom:4px}
-.specs span{font-size:14px;color:var(--quiet)}
-@media (max-width:760px){.specs{grid-template-columns:1fr 1fr}}
-.tile-stage{display:grid;place-items:center;min-height:230px}
-.tile{width:150px;height:150px;border-radius:34px;background:#2B1A33;display:grid;place-items:center}
-.tile svg{width:76%}
-.sizes{display:flex;gap:24px;align-items:flex-end;flex-wrap:wrap}
-.glyphs{border:1px solid var(--grid-strong);border-radius:4px;background:var(--card);overflow:hidden}
-.gl{display:grid;grid-template-columns:44px 190px 1fr 96px;gap:16px;align-items:center;padding:14px 18px;border-top:1px solid var(--grid-strong);font-size:15px}
-.gl:first-child{border-top:0}
-.gl svg{width:28px;height:28px}
-.lab{font:500 12px var(--mono);padding:4px 10px;border-radius:999px;justify-self:start;white-space:nowrap}
-.hex{font:12px var(--mono);color:var(--quiet);text-align:right}
-@media (max-width:700px){.gl{grid-template-columns:36px 1fr auto}.gl .d{grid-column:2/-1}}
-.sw{display:grid;grid-template-columns:1.6fr 1.6fr 1fr 1fr 1fr 1fr;gap:10px}
-.sw div{border-radius:4px;min-height:210px;padding:16px;display:flex;flex-direction:column;justify-content:flex-end;font-size:13px;line-height:1.35;border:1px solid rgba(0,0,0,.08)}
-.sw b{font:600 16px var(--sans);display:block}
-@media (max-width:860px){.sw{grid-template-columns:1fr 1fr}}
-.typ{display:grid;grid-template-columns:1fr 1.25fr;gap:16px}
-@media (max-width:860px){.typ{grid-template-columns:1fr}}
-.aa{font-family:var(--display);font-size:clamp(120px,15vw,200px);line-height:.85;margin:0;letter-spacing:-.03em}
-.scale div{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:baseline;border-top:1px solid var(--grid-strong);padding:14px 0;overflow:hidden}
-.scale div:first-child{border-top:0;padding-top:0}
-.scale span:first-child{font:12px var(--mono);color:var(--quiet)}
-.scale span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.social{aspect-ratio:2/1;background:var(--paper);border:1px solid var(--grid-strong);border-radius:4px;padding:6% 7%;display:grid;align-content:space-between;
-  background-image:linear-gradient(var(--grid-strong) 1px,transparent 1px),linear-gradient(90deg,var(--grid-strong) 1px,transparent 1px);background-size:40px 40px;overflow:hidden}
-.social-mark{width:48%;display:block}
-.social p{margin:0;font-family:var(--display);font-size:clamp(14px,2.4vw,30px);max-width:24ch}
-.badges{display:flex;gap:10px;flex-wrap:wrap}
-.badge{display:inline-flex;font:500 12px var(--mono);border-radius:3px;overflow:hidden;line-height:1;border:1px solid var(--ink)}
-.badge span{padding:7px 9px}
-.badge .k{background:#2B1A33;color:#EFEAF4;display:inline-flex;align-items:center;gap:6px}
-.badge .k svg{width:22px;height:12px;flex:none}
-.term{background:#140D18;color:#D9CFE3;border-radius:4px;padding:20px 22px;font:14px/1.75 var(--mono);white-space:pre;overflow-x:auto;min-width:0}
-.term b{font-weight:400;color:#EE9A2E}.term i{font-style:normal;color:#A493AF}
-.say{font-family:var(--display);font-size:28px;line-height:1.15;margin:0 0 12px}
-.dont{color:var(--quiet);font-size:14px;margin:0;text-decoration:line-through;text-decoration-color:var(--red)}
-@media (prefers-reduced-motion:reduce){.replay{display:none}}
-@media(max-width:520px){.specs,.sw{grid-template-columns:minmax(0,1fr)}.gl{padding:12px;gap:8px;grid-template-columns:24px 1fr}.gl .hex{grid-column:2}.badge{max-width:100%}.scale div{grid-template-columns:72px minmax(0,1fr)}}
-</style>
-</head>
-<body>
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="The Loopy brand kit: wordmark, icon, colours, type and badges.">
+    <meta property="og:title" content="Loopy brand kit">
+    <meta property="og:description" content="The Loopy brand kit: wordmark, icon, colours, type and badges.">
+    <meta property="og:url" content="https://loopy.systems/brand/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Loopy">
+    <meta property="og:image" content="https://loopy.systems/og.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Loopy: every loop, autonomous evolution.">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="canonical" href="https://loopy.systems/brand/">
+    <meta name="theme-color" content="#EFEAF4" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#1B1320" media="(prefers-color-scheme: dark)">
+    <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+    <title>Loopy brand kit · wordmark, colours, badges</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../common.css">
+    <link rel="stylesheet" href="brand.css">
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
 
-<nav class="bnav" aria-label="Site"><div class="wrap"><a href="../">&larr; loopy.systems</a><a href="https://github.com/technodotventures/loopy/tree/main/brand">Brand files on GitHub</a></div></nav>
-<header class="hero">
-  <div class="wrap">
-    <svg class="heroword" viewBox="0 30 340 160" role="img" aria-label="loopy"><g fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" stroke="var(--ink)">
-      <g id="letters"><path d="M20 50 H34 V126 Q34 140 48 140"/><path d="M209 90 V176"/><path d="M209 115 A25 25 0 1 1 209 115.1"/><path d="M276 90 L298 140 M320 90 L290 176"/></g>
-      <g stroke="var(--amber)"><path class="inf" d="M108.01 103.36 L110.88 105.93 M132.56 125.35 L140.65 132.60 A29 29 0 1 0 136.05 94.65"/><path class="inf" d="M136.05 94.65 L111.34 130.84 A21 21 0 1 1 108.01 103.36"/></g>
-    </g></svg>
-    <h1>Every loop, autonomous evolution.</h1>
-    <div class="row"><span class="cmd">&gt; Read github.com/technodotventures/loopy and set up a loop</span><button class="replay" id="replay" type="button">Replay the cycle</button></div>
-    <div class="chartcard"><svg class="chart" viewBox="0 0 1040 380" role="img" aria-label="Best-so-far chart: 48 experiments over four cycles, 8 kept"><line x1="290.9" x2="290.9" y1="28" y2="332" stroke="var(--grid-strong)" stroke-dasharray="3 5"/><line x1="536.0" x2="536.0" y1="28" y2="332" stroke="var(--grid-strong)" stroke-dasharray="3 5"/><line x1="781.1" x2="781.1" y1="28" y2="332" stroke="var(--grid-strong)" stroke-dasharray="3 5"/><text x="168.3" y="362" text-anchor="middle" class="ax">cycle 11</text><text x="413.4" y="362" text-anchor="middle" class="ax">cycle 12</text><text x="658.6" y="362" text-anchor="middle" class="ax">cycle 13</text><text x="903.7" y="362" text-anchor="middle" class="ax">cycle 14</text><text x="44" y="336.0" text-anchor="end" class="ax">0.2</text><text x="44" y="184.0" text-anchor="end" class="ax">0.6</text><text x="44" y="32.0" text-anchor="end" class="ax">1.0</text><text x="56" y="18" class="ax">dev score</text>
-  <path class="try" d="M52 293l8 8m0 -8l-8 8"/>
-  <path class="try" d="M72.4 272.6l8 8m0 -8l-8 8"/>
-  <path class="try" d="M113.3 305.2l8 8m0 -8l-8 8"/>
-  <path class="try" d="M133.7 290.1l8 8m0 -8l-8 8"/>
-  <path class="try" d="M154.1 233.6l8 8m0 -8l-8 8"/>
-  <path class="try" d="M174.6 258.6l8 8m0 -8l-8 8"/>
-  <path class="try" d="M195 229.5l8 8m0 -8l-8 8"/>
-  <path class="try" d="M215.4 272.2l8 8m0 -8l-8 8"/>
-  <path class="try" d="M256.3 224.3l8 8m0 -8l-8 8"/>
-  <path class="try" d="M276.7 243.1l8 8m0 -8l-8 8"/>
-  <path class="try" d="M297.1 276.7l8 8m0 -8l-8 8"/>
-  <path class="try" d="M317.5 246.1l8 8m0 -8l-8 8"/>
-  <path class="try" d="M358.4 221.5l8 8m0 -8l-8 8"/>
-  <path class="try" d="M399.2 240.7l8 8m0 -8l-8 8"/>
-  <path class="try" d="M419.7 239.3l8 8m0 -8l-8 8"/>
-  <path class="try" d="M440.1 205.4l8 8m0 -8l-8 8"/>
-  <path class="try" d="M480.9 247.7l8 8m0 -8l-8 8"/>
-  <path class="try" d="M501.4 187.2l8 8m0 -8l-8 8"/>
-  <path class="try" d="M521.8 183.2l8 8m0 -8l-8 8"/>
-  <path class="try" d="M562.6 234.1l8 8m0 -8l-8 8"/>
-  <path class="try" d="M583.1 206.8l8 8m0 -8l-8 8"/>
-  <path class="try" d="M603.5 238.3l8 8m0 -8l-8 8"/>
-  <path class="try" d="M623.9 227.1l8 8m0 -8l-8 8"/>
-  <path class="try" d="M644.3 207.7l8 8m0 -8l-8 8"/>
-  <path class="try" d="M664.8 228.5l8 8m0 -8l-8 8"/>
-  <path class="try" d="M685.2 179.5l8 8m0 -8l-8 8"/>
-  <path class="try" d="M705.6 176.9l8 8m0 -8l-8 8"/>
-  <path class="try" d="M726 194.4l8 8m0 -8l-8 8"/>
-  <path class="try" d="M746.5 220.6l8 8m0 -8l-8 8"/>
-  <path class="try" d="M787.3 183.1l8 8m0 -8l-8 8"/>
-  <path class="try" d="M807.7 147.2l8 8m0 -8l-8 8"/>
-  <path class="try" d="M848.6 164.6l8 8m0 -8l-8 8"/>
-  <path class="try" d="M869 134.7l8 8m0 -8l-8 8"/>
-  <path class="try" d="M889.4 157.7l8 8m0 -8l-8 8"/>
-  <path class="try" d="M909.9 182.5l8 8m0 -8l-8 8"/>
-  <path class="try" d="M930.3 140.3l8 8m0 -8l-8 8"/>
-  <path class="try" d="M950.7 150.6l8 8m0 -8l-8 8"/>
-  <path class="try" d="M971.1 156.3l8 8m0 -8l-8 8"/>
-  <path class="try" d="M991.6 133l8 8m0 -8l-8 8"/>
-  <path class="try" d="M1012 197.7l8 8m0 -8l-8 8"/>
-  <path id="bestline" d="M56.0 248.4 H96.9 V227.4 H239.8 V219.3 H342.0 V215.1 H382.8 V198.3 H464.5 V183.3 H546.2 V173.6 H770.9 V137.9 H832.2 V120.0 H1024.0" fill="none" stroke="var(--ink)" stroke-width="2.6" stroke-linejoin="round"/>
-  <circle class="keep" cx="96.9" cy="227.4" r="5"/>
-  <circle class="keep" cx="239.8" cy="219.3" r="5"/>
-  <circle class="keep" cx="342.0" cy="215.1" r="5"/>
-  <circle class="keep" cx="382.8" cy="198.3" r="5"/>
-  <circle class="keep" cx="464.5" cy="183.3" r="5"/>
-  <circle class="keep" cx="546.2" cy="173.6" r="5"/>
-  <circle class="keep" cx="770.9" cy="137.9" r="5"/>
-  <circle class="keep" cx="832.2" cy="120.0" r="5"/>
-  <text class="note keep" x="820.2" y="106.0" text-anchor="end">kept · 0.76</text></svg><div class="chartcap"><span>48 experiments · 8 kept · best 0.76</span><span>example data</span></div></div>
-  </div>
-</header>
-
-<main>
-<section>
-  <div class="wrap">
-    <p class="tag">the mark</p>
-    <h2>Two laps, one line.</h2>
-    <p class="lede">The loop is two o's drawn as one pen line: a small one, then a bigger one, crossing over and under in the middle. It reads as "oo" inside the name and as a loop on its own, and it says the whole idea in one stroke: every lap ends a little ahead of the last.</p>
-    <div class="anat">
-      <div class="card"><svg class="cons" viewBox="56 66 152 92" role="img" aria-label="The loop: a small o and a larger o joined by two crossing strokes that weave over and under"><g stroke="var(--grid-strong)" stroke-width="1" fill="none" stroke-dasharray="2 3"><circle cx="94" cy="119" r="21"/><circle cx="160" cy="111" r="29"/><line x1="60" y1="140" x2="204" y2="140"/><line x1="94" y1="119" x2="160" y2="111"/></g><g fill="none" stroke="var(--amber)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M108.01 103.36 L114.12 108.83 M129.32 122.45 L140.65 132.60 A29 29 0 1 0 136.05 94.65"/><use href="#inner-loop"/></g><circle cx="94" cy="119" r="1.8" fill="var(--quiet)"/><circle cx="160" cy="111" r="1.8" fill="var(--quiet)"/><text x="94" y="152" text-anchor="middle" style="font:500 6px var(--mono);fill:var(--quiet)">lap n</text><text x="160" y="152" text-anchor="middle" style="font:500 6px var(--mono);fill:var(--quiet)">lap n+1</text></svg></div>
-      <div class="notes">
-        <div><svg viewBox="0 0 44 30" aria-hidden="true"><circle cx="14" cy="18" r="7" fill="none" stroke="var(--ink)" stroke-width="2.4"/><circle cx="31" cy="14" r="10" fill="none" stroke="var(--ink)" stroke-width="2.4"/></svg><div><h3>Each lap a little bigger</h3><p>The second o is larger than the first, both sitting on the baseline. The next lap always comes out ahead of the last.</p></div></div>
-        <div><svg viewBox="0 0 44 30" aria-hidden="true"><path d="M8 26 L18 17 M26 11 L36 4" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round"/><path d="M8 4 L36 26" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round"/></svg><div><h3>Over, then under</h3><p>At the crossing the new lap passes over the old one, the way a pen line does. It's what makes the loop drawn rather than set.</p></div></div>
-        <div><svg viewBox="0 0 44 30" aria-hidden="true"><rect x="10" y="7" width="24" height="16" rx="3" fill="var(--amber)"/></svg><div><h3>Amber means kept</h3><p>The loop is the only amber in the logo, the same amber that marks a kept result on every chart.</p></div></div>
+    <nav class="nav" aria-label="Site">
+      <div class="wrap">
+        <a href="../">&larr; loopy.systems</a>
+        <a class="btn btn-line github" href="https://github.com/technodotventures/loopy/tree/main/brand">
+          Brand files
+          <span aria-hidden="true">↗</span>
+        </a>
       </div>
-    </div>
-  </div>
-</section>
-
-<section>
-  <div class="wrap">
-    <p class="tag">wordmark</p>
-    <h2>The loop is the oo.</h2>
-    <p class="lede">The letters are plotter strokes: one pen, one weight, round ends, every letter on the same monospaced grid. All of it is vector, so the wordmark renders anywhere without a font, a GitHub README included.</p>
-    <div class="card wstage"><svg viewBox="0 30 340 160" role="img" aria-label="loopy"><g id="wordmark" fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" stroke="var(--ink)">
-      <use href="#letters"/>
-      <g stroke="var(--amber)"><path d="M108.01 103.36 L110.88 105.93 M132.56 125.35 L140.65 132.60 A29 29 0 1 0 136.05 94.65"/><path id="inner-loop" d="M136.05 94.65 L111.34 130.84 A21 21 0 1 1 108.01 103.36"/></g>
-    </g></svg></div>
-    <div class="specs">
-      <div><b>stroke</b><span>One pen weight, round caps</span></div>
-      <div><b>grid</b><span>Monospaced: every letter on a 64-unit advance</span></div>
-      <div><b>colour</b><span>Letters in Ink or Paper; the loop always Amber</span></div>
-      <div><b>clear space</b><span>One x-height on every side</span></div>
-    </div>
-  </div>
-</section>
-
-<section>
-  <div class="wrap">
-    <p class="tag">icon</p>
-    <h2>The loop on its own.</h2>
-    <p class="lede">Out of the wordmark, the loop is the icon: amber on an Ink tile for apps and avatars, Ink on paper where colour isn't available.</p>
-    <div class="g3">
-      <div class="card tile-stage"><div class="tile"><svg viewBox="62 72 140 80" role="img" aria-label="Loopy icon"><g fill="none" stroke="var(--amber)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"><path d="M108.01 103.36 L108.72 104.00 M134.72 127.28 L140.65 132.60 A29 29 0 1 0 136.05 94.65"/><use href="#inner-loop"/></g></svg></div></div>
-      <div class="card tile-stage"><svg style="width:62%" viewBox="62 72 140 80" role="img" aria-label="Loopy icon"><g stroke="var(--ink)"><g id="loop-10" fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path d="M108.01 103.36 L109.80 104.96 M133.64 126.32 L140.65 132.60 A29 29 0 1 0 136.05 94.65"/><use href="#inner-loop"/></g></g></svg></div>
-      <div class="card tile-stage" style="background:var(--amber);border-color:transparent"><svg style="width:62%" viewBox="62 72 140 80" role="img" aria-label="Loopy icon"><use href="#loop-10" stroke="#2B1A33"/></svg></div>
-    </div>
-    <div class="card" style="margin-top:16px"><div class="sizes">
-      <div class="tile" style="width:96px;height:96px;border-radius:22px"><svg viewBox="62 72 140 80" role="img" aria-label="Loopy icon"><g fill="none" stroke="var(--amber)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><path d="M108.01 103.36 L107.64 103.03 M135.80 128.25 L140.65 132.60 A29 29 0 1 0 136.05 94.65"/><use href="#inner-loop"/></g></svg></div>
-      <div class="tile" style="width:48px;height:48px;border-radius:11px"><svg viewBox="62 72 140 80" role="img" aria-label="Loopy icon"><g fill="none" stroke="var(--amber)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"><path d="M108.01 103.36 L105.48 101.09 M137.96 130.19 L140.65 132.60 A29 29 0 1 0 136.05 94.65"/><use href="#inner-loop"/></g></svg></div>
-      <div class="tile" style="width:28px;height:28px;border-radius:7px"><svg viewBox="62 72 140 80" role="img" aria-label="Loopy icon"><g stroke="var(--amber)"><g id="loop-16" fill="none" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"><path d="M108.01 103.36 L103.32 99.16 M140.12 132.12 L140.65 132.60 A29 29 0 1 0 136.05 94.65"/><use href="#inner-loop"/></g></g></svg></div>
-      <div class="tile" style="width:16px;height:16px;border-radius:4px"><svg viewBox="62 72 140 80" role="img" aria-label="Loopy icon"><g fill="none" stroke="var(--amber)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"><path d="M108.01 103.36 L101.16 97.22 M142.28 134.06 L140.65 132.60 A29 29 0 1 0 136.05 94.65"/><use href="#inner-loop"/></g></svg></div>
-    </div><p class="cap">App icon, avatar and favicon at 96, 48, 28 and 16 px. The stroke thickens as the size drops.</p></div>
-  </div>
-</section>
-
-<section>
-  <div class="wrap">
-    <p class="tag">notebook marks</p>
-    <h2>Eight marks run the board.</h2>
-    <p class="lede">Each stage of a loop has a mark you could draw with a pen, and a GitHub label colour ready to paste. Boards, the feed and README badges all use the same set.</p>
-    <div class="glyphs"><div class="gl"><svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="4.5" fill="var(--quiet)"/></svg><span class="lab" style="background:#B9A6CF;color:#2B1A33;border:1px solid #2B1A3322">loopy:signal</span><span class="d quiet">A new input: request, feedback, paper or release</span><span class="hex">B9A6CF</span></div><div class="gl"><svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="6.5" fill="none" stroke="var(--ink)" stroke-width="2.4"/></svg><span class="lab" style="background:#857591;color:#000000;border:1px solid #2B1A3322">loopy:proposal</span><span class="d quiet">A proposed change, linked to its signals</span><span class="hex">857591</span></div><div class="gl"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M9 9 L19 19 M19 9 L9 19" stroke="var(--quiet)" stroke-width="2.6" stroke-linecap="round"/></svg><span class="lab" style="background:#6B5579;color:#FFFFFF;border:1px solid #2B1A3322">loopy:experiment</span><span class="d quiet">A tried change, being scored</span><span class="hex">6B5579</span></div><div class="gl"><svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="6.5" fill="var(--amber)"/></svg><span class="lab" style="background:#EE9A2E;color:#2B1A33;border:1px solid #2B1A3322">loopy:keep</span><span class="d quiet">Passed every gate: the point turns amber</span><span class="hex">EE9A2E</span></div><div class="gl"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M10 10 L18 18 M18 10 L10 18" stroke="var(--quiet)" stroke-width="2.6" stroke-linecap="round"/><path d="M5 20 L23 8" stroke="var(--red)" stroke-width="2.4" stroke-linecap="round"/></svg><span class="lab" style="background:#D9473B;color:#000000;border:1px solid #2B1A3322">loopy:revert</span><span class="d quiet">Struck out: failed a gate</span><span class="hex">D9473B</span></div><div class="gl"><svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="11" cy="15" r="5.5" fill="var(--amber)"/><path d="M19 6 a3 3 0 1 1 3 3 v2" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linecap="round"/><circle cx="22" cy="14.5" r="1.2" fill="var(--ink)"/></svg><span class="lab" style="background:#F2C94C;color:#2B1A33;border:1px solid #2B1A3322">loopy:needs-human</span><span class="d quiet">Kept, but waiting for an approver</span><span class="hex">F2C94C</span></div><div class="gl"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M4 22 H11 V15 H18 V8 H24" fill="none" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="lab" style="background:#2B1A33;color:#EFEAF4;border:1px solid #2B1A3322">loopy:shipped</span><span class="d quiet">Merged; the line steps up</span><span class="hex">2B1A33</span></div><div class="gl"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M6 14 H22" stroke="var(--quiet)" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="1 5"/></svg><span class="lab" style="background:#EFEAF4;color:#2B1A33;border:1px solid #2B1A3322">loopy:source/*</span><span class="d quiet">Where a signal came from</span><span class="hex">EFEAF4</span></div></div>
-  </div>
-</section>
-
-<section>
-  <div class="wrap">
-    <p class="tag">colour</p>
-    <h2>Lilac paper, aubergine ink, one amber pen.</h2>
-    <p class="lede">The page is graph paper and the ink does the writing. Amber is reserved for the loop and for what got kept. Red appears only when something is struck out.</p>
-    <div class="sw">
-      <div style="background:#EFEAF4;color:#2B1A33"><b>Paper</b><span class="mono">#EFEAF4</span>Ground</div>
-      <div style="background:#2B1A33;color:#EFEAF4"><b>Ink</b><span class="mono">#2B1A33</span>Lines and text</div>
-      <div style="background:#CFC2DD;color:#2B1A33"><b>Grid</b><span class="mono">#CFC2DD</span>Rules</div>
-      <div style="background:#857591;color:#000000"><b>Pencil</b><span class="mono">#857591</span>Tried marks on charts. For text, use #6A5A77</div>
-      <div style="background:#EE9A2E;color:#2B1A33"><b>Amber</b><span class="mono">#EE9A2E</span>The loop, kept</div>
-      <div style="background:#D9473B;color:#000000"><b>Red</b><span class="mono">#D9473B</span>Reverted</div>
-    </div>
-  </div>
-</section>
-
-<section>
-  <div class="wrap">
-    <p class="tag">type</p>
-    <h2>A journal, a manual and a log.</h2>
-    <p class="lede">Newsreader for headlines, like the title of a paper. IBM Plex Sans for reading. IBM Plex Mono for anything a machine wrote: scores, labels, manifests.</p>
-    <div class="typ">
-      <div class="card" style="display:grid;align-content:space-between;gap:28px;min-height:340px"><p class="aa">Aa</p><div><p style="margin:0;font-weight:600">Newsreader · IBM Plex Sans · IBM Plex Mono</p><p class="cap" style="margin:6px 0 0">All open-source, all on Google Fonts.</p></div></div>
-      <div class="card scale">
-        <div><span>58 / news</span><span style="font-family:var(--display);font-size:clamp(36px,4.2vw,58px);line-height:1;font-weight:500">Keep what wins</span></div>
-        <div><span>36 / news</span><span style="font-family:var(--display);font-size:36px">Cycle 14 kept 3 of 12</span></div>
-        <div><span>19 / sans</span><span style="font-size:19px">The sealed score held, so the change shipped.</span></div>
-        <div><span>15 / sans</span><span style="font-size:15px">Every change links the signal that caused it.</span></div>
-        <div><span>13 / mono</span><span class="mono" style="font-size:13px;color:var(--quiet)">loopy:keep · recall@1000 +0.4</span></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section>
-  <div class="wrap">
-    <p class="tag">in use</p>
-    <h2>Ready for the repo.</h2>
-    <p class="lede">The social preview, badges, command-line output and favicons for technodotventures/loopy.</p>
-    <div class="social">
-      <svg class="social-mark" viewBox="0 30 340 160" role="img" aria-label="loopy"><use href="#wordmark"/></svg>
-      <p>Every loop, autonomous evolution.</p>
-    </div>
-    <p class="cap">Example GitHub social preview, 1280 × 640.</p>
-    <div class="g2" style="margin-top:16px">
-      <div class="card">
-        <div class="badges">
-          <span class="badge"><span class="k"><svg viewBox="62 72 140 80" role="img" aria-label="Loopy icon"><use href="#loop-16" stroke="var(--amber)"/></svg>loopy</span><span>L2 governed</span></span>
-          <span class="badge"><span class="k"><svg viewBox="62 72 140 80" role="img" aria-label="Loopy icon"><use href="#loop-16" stroke="var(--amber)"/></svg>cycle</span><span>14 · weekly</span></span>
-          <span class="badge"><span class="k"><svg viewBox="62 72 140 80" role="img" aria-label="Loopy icon"><use href="#loop-16" stroke="var(--amber)"/></svg>improving with loopy</span></span>
+    </nav>
+    <header class="hero">
+      <div class="wrap">
+        <p class="tag">Brand kit</p>
+        <svg class="heroword" viewBox="0 30 340 160" role="img" aria-label="loopy">
+          <g fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" stroke="var(--ink)">
+            <g id="letters">
+              <path d="M20 50 H34 V126 Q34 140 48 140" />
+              <path d="M209 90 V176" />
+              <path d="M209 115 A25 25 0 1 1 209 115.1" />
+              <path d="M276 90 L298 140 M320 90 L290 176" />
+            </g>
+            <g stroke="var(--amber)">
+              <path
+                class="inf"
+                d="M108.01 103.36 L110.88 105.93 M132.56 125.35 L140.65 132.60 A29 29 0 1 0 136.05 94.65"
+              />
+              <path class="inf" d="M136.05 94.65 L111.34 130.84 A21 21 0 1 1 108.01 103.36" />
+            </g>
+          </g>
+        </svg>
+        <h1>Every loop, autonomous evolution.</h1>
+        <div class="row">
+          <a class="btn btn-ink" href="../#badge">Get a badge</a>
+          <button class="btn btn-line" id="replay" type="button">Replay the cycle</button>
         </div>
-        <p class="cap">README badges: conformance level, the live cycle, and "improving with loopy" for projects that run it.</p>
+        <div class="chartcard">
+          <svg
+            class="chart"
+            viewBox="-38 -8 1100 401"
+            role="img"
+            aria-label="Best-so-far chart: 48 experiments over four cycles, 8 kept"
+          >
+            <line x1="290.9" x2="290.9" y1="28" y2="332" stroke="var(--grid-strong)" stroke-dasharray="3 5" />
+            <line x1="536.0" x2="536.0" y1="28" y2="332" stroke="var(--grid-strong)" stroke-dasharray="3 5" />
+            <line x1="781.1" x2="781.1" y1="28" y2="332" stroke="var(--grid-strong)" stroke-dasharray="3 5" />
+            <text x="168.3" y="362" text-anchor="middle" class="ax">cycle 11</text>
+            <text x="413.4" y="362" text-anchor="middle" class="ax">cycle 12</text>
+            <text x="658.6" y="362" text-anchor="middle" class="ax">cycle 13</text>
+            <text x="903.7" y="362" text-anchor="middle" class="ax">cycle 14</text>
+            <text x="44" y="336.0" text-anchor="end" class="ax">0.2</text>
+            <text x="44" y="184.0" text-anchor="end" class="ax">0.6</text>
+            <text x="44" y="32.0" text-anchor="end" class="ax">1.0</text>
+            <text x="80" y="32" class="ax">dev score</text>
+            <path
+              id="bestline"
+              d="M56.0 248.4 H96.9 V227.4 H239.8 V219.3 H342.0 V215.1 H382.8 V198.3 H464.5 V183.3 H546.2 V173.6 H770.9 V137.9 H832.2 V120.0 H1024.0"
+              fill="none"
+              stroke="var(--ink)"
+              stroke-width="2.6"
+              stroke-linejoin="round"
+            />
+            <!-- Marks are in experiment order for replay. -->
+            <path class="try" d="M52 293l8 8m0 -8l-8 8" />
+            <path class="try" d="M72.4 272.6l8 8m0 -8l-8 8" />
+            <circle class="keep" cx="96.9" cy="227.4" r="5" />
+            <path class="try" d="M113.3 305.2l8 8m0 -8l-8 8" />
+            <path class="try" d="M133.7 290.1l8 8m0 -8l-8 8" />
+            <path class="try" d="M154.1 233.6l8 8m0 -8l-8 8" />
+            <path class="try" d="M174.6 258.6l8 8m0 -8l-8 8" />
+            <path class="try" d="M195 229.5l8 8m0 -8l-8 8" />
+            <path class="try" d="M215.4 272.2l8 8m0 -8l-8 8" />
+            <circle class="keep" cx="239.8" cy="219.3" r="5" />
+            <path class="try" d="M256.3 224.3l8 8m0 -8l-8 8" />
+            <path class="try" d="M276.7 243.1l8 8m0 -8l-8 8" />
+            <path class="try" d="M297.1 276.7l8 8m0 -8l-8 8" />
+            <path class="try" d="M317.5 246.1l8 8m0 -8l-8 8" />
+            <circle class="keep" cx="342.0" cy="215.1" r="5" />
+            <path class="try" d="M358.4 221.5l8 8m0 -8l-8 8" />
+            <circle class="keep" cx="382.8" cy="198.3" r="5" />
+            <path class="try" d="M399.2 240.7l8 8m0 -8l-8 8" />
+            <path class="try" d="M419.7 239.3l8 8m0 -8l-8 8" />
+            <path class="try" d="M440.1 205.4l8 8m0 -8l-8 8" />
+            <circle class="keep" cx="464.5" cy="183.3" r="5" />
+            <path class="try" d="M480.9 247.7l8 8m0 -8l-8 8" />
+            <path class="try" d="M501.4 187.2l8 8m0 -8l-8 8" />
+            <path class="try" d="M521.8 183.2l8 8m0 -8l-8 8" />
+            <circle class="keep" cx="546.2" cy="173.6" r="5" />
+            <path class="try" d="M562.6 234.1l8 8m0 -8l-8 8" />
+            <path class="try" d="M583.1 206.8l8 8m0 -8l-8 8" />
+            <path class="try" d="M603.5 238.3l8 8m0 -8l-8 8" />
+            <path class="try" d="M623.9 227.1l8 8m0 -8l-8 8" />
+            <path class="try" d="M644.3 207.7l8 8m0 -8l-8 8" />
+            <path class="try" d="M664.8 228.5l8 8m0 -8l-8 8" />
+            <path class="try" d="M685.2 179.5l8 8m0 -8l-8 8" />
+            <path class="try" d="M705.6 176.9l8 8m0 -8l-8 8" />
+            <path class="try" d="M726 194.4l8 8m0 -8l-8 8" />
+            <path class="try" d="M746.5 220.6l8 8m0 -8l-8 8" />
+            <circle class="keep" cx="770.9" cy="137.9" r="5" />
+            <path class="try" d="M787.3 183.1l8 8m0 -8l-8 8" />
+            <path class="try" d="M807.7 147.2l8 8m0 -8l-8 8" />
+            <circle class="keep" cx="832.2" cy="120.0" r="5" />
+            <path class="try" d="M848.6 164.6l8 8m0 -8l-8 8" />
+            <path class="try" d="M869 134.7l8 8m0 -8l-8 8" />
+            <path class="try" d="M889.4 157.7l8 8m0 -8l-8 8" />
+            <path class="try" d="M909.9 182.5l8 8m0 -8l-8 8" />
+            <path class="try" d="M930.3 140.3l8 8m0 -8l-8 8" />
+            <path class="try" d="M950.7 150.6l8 8m0 -8l-8 8" />
+            <path class="try" d="M971.1 156.3l8 8m0 -8l-8 8" />
+            <path class="try" d="M991.6 133l8 8m0 -8l-8 8" />
+            <path class="try" d="M1012 197.7l8 8m0 -8l-8 8" />
+            <text class="note keep" x="820.2" y="106.0" text-anchor="end">kept · 0.76</text>
+          </svg>
+          <div class="chartcap">
+            <span>48 experiments · 8 kept · best 0.76</span>
+            <span>example data</span>
+          </div>
+        </div>
       </div>
-      <div class="term">$ cat .loopy/cycles/1/report.md
+    </header>
+
+    <main id="content">
+      <section>
+        <div class="wrap">
+          <p class="tag">the mark</p>
+          <h2>Two laps, one line.</h2>
+          <p class="lede">
+            The loop is two o's drawn as one pen line: a small one, then a bigger one, crossing over and under in the
+            middle. It reads as "oo" inside the name and as a loop on its own, and it says the whole idea in one stroke:
+            every lap ends a little ahead of the last.
+          </p>
+          <div class="anat">
+            <div class="card">
+              <svg
+                class="cons"
+                viewBox="56 66 152 92"
+                role="img"
+                aria-label="The loop: a small o and a larger o joined by two crossing strokes that weave over and under"
+              >
+                <g stroke="var(--grid-strong)" stroke-width="1" fill="none" stroke-dasharray="2 3">
+                  <circle cx="94" cy="119" r="21" />
+                  <circle cx="160" cy="111" r="29" />
+                  <line x1="60" y1="140" x2="204" y2="140" />
+                  <line x1="94" y1="119" x2="160" y2="111" />
+                </g>
+                <g fill="none" stroke="var(--amber)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M108.01 103.36 L114.12 108.83 M129.32 122.45 L140.65 132.60 A29 29 0 1 0 136.05 94.65" />
+                  <use href="#inner-loop" />
+                </g>
+                <circle cx="94" cy="119" r="1.8" fill="var(--quiet)" />
+                <circle cx="160" cy="111" r="1.8" fill="var(--quiet)" />
+                <text x="94" y="152" text-anchor="middle" style="font: 500 6px var(--mono); fill: var(--quiet)">
+                  lap n
+                </text>
+                <text x="160" y="152" text-anchor="middle" style="font: 500 6px var(--mono); fill: var(--quiet)">
+                  lap n+1
+                </text>
+              </svg>
+            </div>
+            <div class="notes">
+              <div>
+                <svg viewBox="0 0 44 30" aria-hidden="true">
+                  <circle cx="14" cy="18" r="7" fill="none" stroke="var(--ink)" stroke-width="2.4" />
+                  <circle cx="31" cy="14" r="10" fill="none" stroke="var(--ink)" stroke-width="2.4" />
+                </svg>
+                <div>
+                  <h3>Each lap a little bigger</h3>
+                  <p>
+                    The second o is larger than the first, both sitting on the baseline. The next lap always comes out
+                    ahead of the last.
+                  </p>
+                </div>
+              </div>
+              <div>
+                <svg viewBox="0 0 44 30" aria-hidden="true">
+                  <path d="M8 26 L18 17 M26 11 L36 4" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round" />
+                  <path d="M8 4 L36 26" stroke="var(--ink)" stroke-width="2.6" stroke-linecap="round" />
+                </svg>
+                <div>
+                  <h3>Over, then under</h3>
+                  <p>
+                    At the crossing the new lap passes over the old one, the way a pen line does. It's what makes the
+                    loop drawn rather than set.
+                  </p>
+                </div>
+              </div>
+              <div>
+                <svg viewBox="0 0 44 30" aria-hidden="true">
+                  <rect x="10" y="7" width="24" height="16" rx="3" fill="var(--amber)" />
+                </svg>
+                <div>
+                  <h3>Amber means kept</h3>
+                  <p>The loop is the only amber in the logo, the same amber that marks a kept result on every chart.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="wrap">
+          <p class="tag">wordmark</p>
+          <h2>The loop is the oo.</h2>
+          <p class="lede">
+            The letters are plotter strokes: one pen, one weight, round ends, every letter on the same monospaced grid.
+            All of it is vector, so the wordmark renders anywhere without a font, a GitHub README included.
+          </p>
+          <div class="card wstage">
+            <svg viewBox="0 30 340 160" role="img" aria-label="loopy">
+              <g
+                id="wordmark"
+                fill="none"
+                stroke-width="9"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke="var(--ink)"
+              >
+                <use href="#letters" />
+                <g stroke="var(--amber)">
+                  <path d="M108.01 103.36 L110.88 105.93 M132.56 125.35 L140.65 132.60 A29 29 0 1 0 136.05 94.65" />
+                  <path id="inner-loop" d="M136.05 94.65 L111.34 130.84 A21 21 0 1 1 108.01 103.36" />
+                </g>
+              </g>
+            </svg>
+          </div>
+          <div class="specs">
+            <div>
+              <b>stroke</b>
+              <span>One pen weight, round caps</span>
+            </div>
+            <div>
+              <b>grid</b>
+              <span>Monospaced: every letter on a 64-unit advance</span>
+            </div>
+            <div>
+              <b>colour</b>
+              <span>Letters in Ink or Paper; the loop always Amber</span>
+            </div>
+            <div>
+              <b>clear space</b>
+              <span>At least the height of the “l” on every side</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="wrap">
+          <p class="tag">icon</p>
+          <h2>The loop on its own.</h2>
+          <p class="lede">
+            Out of the wordmark, the loop is the icon: amber on an Ink tile for apps and avatars, Ink on paper where
+            colour isn't available.
+          </p>
+          <div class="g3">
+            <div class="card tile-stage">
+              <div class="tile">
+                <svg viewBox="62 72 140 80" role="img" aria-label="Loopy icon">
+                  <g fill="none" stroke="var(--amber)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M108.01 103.36 L108.72 104.00 M134.72 127.28 L140.65 132.60 A29 29 0 1 0 136.05 94.65" />
+                    <use href="#inner-loop" />
+                  </g>
+                </svg>
+              </div>
+            </div>
+            <div class="card tile-stage">
+              <svg style="width: 62%" viewBox="62 72 140 80" role="img" aria-label="Loopy icon">
+                <g stroke="var(--ink)">
+                  <g id="loop-10" fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M108.01 103.36 L109.80 104.96 M133.64 126.32 L140.65 132.60 A29 29 0 1 0 136.05 94.65" />
+                    <use href="#inner-loop" />
+                  </g>
+                </g>
+              </svg>
+            </div>
+            <div class="card tile-stage" style="background: var(--amber); border-color: transparent">
+              <svg style="width: 62%" viewBox="62 72 140 80" role="img" aria-label="Loopy icon">
+                <use href="#loop-10" stroke="#2B1A33" />
+              </svg>
+            </div>
+          </div>
+          <div class="card" style="margin-top: 16px">
+            <div class="sizes">
+              <div class="tile" style="width: 96px; height: 96px; border-radius: 22px">
+                <svg viewBox="62 72 140 80" role="img" aria-label="Loopy icon">
+                  <g fill="none" stroke="var(--amber)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M108.01 103.36 L107.64 103.03 M135.80 128.25 L140.65 132.60 A29 29 0 1 0 136.05 94.65" />
+                    <use href="#inner-loop" />
+                  </g>
+                </svg>
+              </div>
+              <div class="tile" style="width: 48px; height: 48px; border-radius: 11px">
+                <svg viewBox="62 72 140 80" role="img" aria-label="Loopy icon">
+                  <g fill="none" stroke="var(--amber)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M108.01 103.36 L105.48 101.09 M137.96 130.19 L140.65 132.60 A29 29 0 1 0 136.05 94.65" />
+                    <use href="#inner-loop" />
+                  </g>
+                </svg>
+              </div>
+              <div class="tile" style="width: 28px; height: 28px; border-radius: 7px">
+                <svg viewBox="62 72 140 80" role="img" aria-label="Loopy icon">
+                  <g stroke="var(--amber)">
+                    <g id="loop-16" fill="none" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M108.01 103.36 L103.32 99.16 M140.12 132.12 L140.65 132.60 A29 29 0 1 0 136.05 94.65" />
+                      <use href="#inner-loop" />
+                    </g>
+                  </g>
+                </svg>
+              </div>
+              <div class="tile" style="width: 16px; height: 16px; border-radius: 4px">
+                <svg viewBox="62 72 140 80" role="img" aria-label="Loopy icon">
+                  <g fill="none" stroke="var(--amber)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M108.01 103.36 L101.16 97.22 M142.28 134.06 L140.65 132.60 A29 29 0 1 0 136.05 94.65" />
+                    <use href="#inner-loop" />
+                  </g>
+                </svg>
+              </div>
+            </div>
+            <p class="cap">
+              App icon, avatar and favicon at 96, 48, 28 and 16 px. The stroke thickens as the size drops.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="wrap">
+          <p class="tag">notebook marks</p>
+          <h2>Eight marks run the board.</h2>
+          <p class="lede">
+            Each stage of a loop has a mark you could draw with a pen, and a GitHub label colour ready to paste. Boards,
+            the feed and README badges all use the same set.
+          </p>
+          <div class="glyphs">
+            <div class="gl">
+              <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="4.5" fill="var(--quiet)" /></svg>
+              <span class="lab" style="background: #b9a6cf; color: #2b1a33; border: 1px solid #2b1a3322">
+                loopy:signal
+              </span>
+              <span class="d quiet">A new input: request, feedback, paper or release</span>
+              <span class="hex">B9A6CF</span>
+            </div>
+            <div class="gl">
+              <svg viewBox="0 0 28 28" aria-hidden="true">
+                <circle cx="14" cy="14" r="6.5" fill="none" stroke="var(--ink)" stroke-width="2.4" />
+              </svg>
+              <span class="lab" style="background: #857591; color: #000000; border: 1px solid #2b1a3322">
+                loopy:proposal
+              </span>
+              <span class="d quiet">A proposed change, linked to its signals</span>
+              <span class="hex">857591</span>
+            </div>
+            <div class="gl">
+              <svg viewBox="0 0 28 28" aria-hidden="true">
+                <path d="M9 9 L19 19 M19 9 L9 19" stroke="var(--quiet)" stroke-width="2.6" stroke-linecap="round" />
+              </svg>
+              <span class="lab" style="background: #6b5579; color: #ffffff; border: 1px solid #2b1a3322">
+                loopy:experiment
+              </span>
+              <span class="d quiet">A tried change, being scored</span>
+              <span class="hex">6B5579</span>
+            </div>
+            <div class="gl">
+              <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="6.5" fill="var(--amber)" /></svg>
+              <span class="lab" style="background: #ee9a2e; color: #2b1a33; border: 1px solid #2b1a3322">
+                loopy:keep
+              </span>
+              <span class="d quiet">Passed every gate: the point turns amber</span>
+              <span class="hex">EE9A2E</span>
+            </div>
+            <div class="gl">
+              <svg viewBox="0 0 28 28" aria-hidden="true">
+                <path d="M10 10 L18 18 M18 10 L10 18" stroke="var(--quiet)" stroke-width="2.6" stroke-linecap="round" />
+                <path d="M5 20 L23 8" stroke="var(--red)" stroke-width="2.4" stroke-linecap="round" />
+              </svg>
+              <span class="lab" style="background: #d9473b; color: #000000; border: 1px solid #2b1a3322">
+                loopy:revert
+              </span>
+              <span class="d quiet">Struck out: failed a gate</span>
+              <span class="hex">D9473B</span>
+            </div>
+            <div class="gl">
+              <svg viewBox="0 0 28 28" aria-hidden="true">
+                <circle cx="11" cy="15" r="5.5" fill="var(--amber)" />
+                <path
+                  d="M19 6 a3 3 0 1 1 3 3 v2"
+                  fill="none"
+                  stroke="var(--ink)"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                />
+                <circle cx="22" cy="14.5" r="1.2" fill="var(--ink)" />
+              </svg>
+              <span class="lab" style="background: #f2c94c; color: #2b1a33; border: 1px solid #2b1a3322">
+                loopy:needs-human
+              </span>
+              <span class="d quiet">Waiting for a code owner’s review</span>
+              <span class="hex">F2C94C</span>
+            </div>
+            <div class="gl">
+              <svg viewBox="0 0 28 28" aria-hidden="true">
+                <path
+                  d="M4 22 H11 V15 H18 V8 H24"
+                  fill="none"
+                  stroke="var(--ink)"
+                  stroke-width="2.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <span class="lab" style="background: #2b1a33; color: #efeaf4; border: 1px solid #2b1a3322">
+                loopy:shipped
+              </span>
+              <span class="d quiet">Merged; the line steps up</span>
+              <span class="hex">2B1A33</span>
+            </div>
+            <div class="gl">
+              <svg viewBox="0 0 28 28" aria-hidden="true">
+                <path
+                  d="M6 14 H22"
+                  stroke="var(--quiet)"
+                  stroke-width="2.2"
+                  stroke-linecap="round"
+                  stroke-dasharray="1 5"
+                />
+              </svg>
+              <span class="lab" style="background: #efeaf4; color: #2b1a33; border: 1px solid #2b1a3322">
+                loopy:source/*
+              </span>
+              <span class="d quiet">Where a signal came from</span>
+              <span class="hex">EFEAF4</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="wrap">
+          <p class="tag">colour</p>
+          <h2>Lilac paper, aubergine ink, one amber pen.</h2>
+          <p class="lede">
+            The page is graph paper and the ink does the writing. Amber is reserved for the loop and for what got kept.
+            Red appears only when something is struck out.
+          </p>
+          <div class="sw">
+            <div style="background: #efeaf4; color: #2b1a33">
+              <b>Paper</b>
+              <span class="mono">#EFEAF4</span>
+              Ground
+            </div>
+            <div style="background: #2b1a33; color: #efeaf4">
+              <b>Ink</b>
+              <span class="mono">#2B1A33</span>
+              Lines and text
+            </div>
+            <div style="background: #cfc2dd; color: #2b1a33">
+              <b>Grid</b>
+              <span class="mono">#CFC2DD</span>
+              Rules
+            </div>
+            <div style="background: #857591; color: #000000">
+              <b>Pencil</b>
+              <span class="mono">#857591</span>
+              Tried marks on charts. For text, use #6A5A77
+            </div>
+            <div style="background: #ee9a2e; color: #2b1a33">
+              <b>Amber</b>
+              <span class="mono">#EE9A2E</span>
+              The loop, kept
+            </div>
+            <div style="background: #d9473b; color: #000000">
+              <b>Red</b>
+              <span class="mono">#D9473B</span>
+              Reverted
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="wrap">
+          <p class="tag">type</p>
+          <h2>A journal, a manual and a log.</h2>
+          <p class="lede">
+            Newsreader for headlines, like the title of a paper. IBM Plex Sans for reading. IBM Plex Mono for anything a
+            machine wrote: scores, labels, manifests.
+          </p>
+          <div class="typ">
+            <div class="card" style="display: grid; align-content: space-between; gap: 28px; min-height: 340px">
+              <p class="aa">Aa</p>
+              <div>
+                <p style="margin: 0; font-weight: 600">Newsreader · IBM Plex Sans · IBM Plex Mono</p>
+                <p class="cap" style="margin: 6px 0 0">All open-source, all on Google Fonts.</p>
+              </div>
+            </div>
+            <div class="card scale">
+              <div>
+                <span>58 / news</span>
+                <span
+                  style="
+                    font-family: var(--display);
+                    font-size: clamp(36px, 4.2vw, 58px);
+                    line-height: 1;
+                    font-weight: 500;
+                  "
+                >
+                  Keep what wins
+                </span>
+              </div>
+              <div>
+                <span>36 / news</span>
+                <span style="font-family: var(--display); font-size: 36px">Cycle 14 kept 3 of 12</span>
+              </div>
+              <div>
+                <span>19 / sans</span>
+                <span style="font-size: 19px">The sealed score held, so the change shipped.</span>
+              </div>
+              <div>
+                <span>15 / sans</span>
+                <span style="font-size: 15px">Every change links the signal that caused it.</span>
+              </div>
+              <div>
+                <span>13 / mono</span>
+                <span class="mono" style="font-size: 13px; color: var(--quiet)">loopy:keep · recall@10 +0.4</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="wrap">
+          <p class="tag">in use</p>
+          <h2>Ready for the repo.</h2>
+          <p class="lede">Examples of a social preview, README badges and a report from a project using Loopy.</p>
+          <div class="social">
+            <svg class="social-mark" viewBox="0 30 340 160" role="img" aria-label="loopy"><use href="#wordmark" /></svg>
+            <p>Every loop, autonomous evolution.</p>
+          </div>
+          <p class="cap">Example GitHub social preview, 1200 × 630.</p>
+          <div class="g2" style="margin-top: 16px">
+            <div class="card">
+              <div class="badges">
+                <span class="badge">
+                  <span class="k">
+                    <svg viewBox="62 72 140 80" role="img" aria-label="Loopy icon">
+                      <use href="#loop-16" stroke="var(--amber)" />
+                    </svg>
+                    loopy
+                  </span>
+                  <span>L2 governed</span>
+                </span>
+                <span class="badge">
+                  <span class="k">
+                    <svg viewBox="62 72 140 80" role="img" aria-label="Loopy icon">
+                      <use href="#loop-16" stroke="var(--amber)" />
+                    </svg>
+                    cycle
+                  </span>
+                  <span>14 · weekly</span>
+                </span>
+                <span class="badge">
+                  <span class="k">
+                    <svg viewBox="62 72 140 80" role="img" aria-label="Loopy icon">
+                      <use href="#loop-16" stroke="var(--amber)" />
+                    </svg>
+                    improving with loopy
+                  </span>
+                </span>
+              </div>
+              <p class="cap">
+                Sample badges show the conformance level, cycle number and cadence.
+              </p>
+            </div>
+            <pre class="term">$ cat acme-memory/.loopy/cycles/1/report.md
 <b>  ∞ cycle 1</b> · 12 to 18 Oct
   kept         3 of 12 experiments
   spent        $41 of $150
   primary      recall 0.62 → 0.68
   reverted     9 <i>(regression 4, no gain 3, frozen 2)</i>
-<b>  ● 2 lessons added to .loopy/lessons.md</b></div>
-    </div>
-  </div>
-</section>
+<b>  ● 2 lessons added to .loopy/lessons.md</b></pre>
+          </div>
+        </div>
+      </section>
 
-<section>
-  <div class="wrap">
-    <p class="tag">voice</p>
-    <h2>Lab notes, not hype.</h2>
-    <p class="lede">Loopy talks like a good lab notebook: what was tried, what was kept, what it cost. A little wry, always exact.</p>
-    <div class="g3">
-      <div class="card"><p class="say">Try everything. Keep what wins.</p><p class="dont">Unleash infinite self-improvement.</p></div>
-      <div class="card"><p class="say">Kept 3 of 12. Spent $41 of $150.</p><p class="dont">Your loop crushed it this cycle!</p></div>
-      <div class="card"><p class="say">Struck out: dev score up, sealed score down.</p><p class="dont">Oops, something went wrong.</p></div>
-    </div>
-  </div>
-</section>
-</main>
-<footer class="wrap"><span>Loopy brand · Techno Ventures</span><span class="mono">Apache-2.0 · technodotventures/loopy</span></footer>
+      <section>
+        <div class="wrap">
+          <p class="tag">voice</p>
+          <h2>Write like a researcher.</h2>
+          <p class="lede">
+            Loopy talks like a good lab notebook: what was tried, what was kept, what it cost. A little wry, always
+            exact.
+          </p>
+          <div class="g3">
+            <div class="card">
+              <p class="say">Try everything. Keep what wins.</p>
+              <p class="dont">Unleash infinite self-improvement.</p>
+            </div>
+            <div class="card">
+              <p class="say">Kept 3 of 12. Spent $41 of $150.</p>
+              <p class="dont">Your loop crushed it this cycle!</p>
+            </div>
+            <div class="card">
+              <p class="say">Struck out: dev score up, sealed score down.</p>
+              <p class="dont">Oops, something went wrong.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="wrap">
+      <a href="../">Back to Loopy</a>
+      <span class="mono">Apache-2.0 · technodotventures/loopy</span>
+    </footer>
 
-<script type="module" src="replay.js"></script>
-</body>
+    <script type="module" src="replay.js"></script>
+  </body>
 </html>
