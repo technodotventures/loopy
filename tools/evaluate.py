@@ -25,6 +25,8 @@ from loopylib import (
     validate,
 )
 
+MAX_RESULT_BYTES = 1024 * 1024
+
 
 def last_result(process: subprocess.Popen, timeout: float) -> bytes:
     """Drain logs while keeping only the last nonempty line and a possible partial JSON result."""
@@ -49,9 +51,10 @@ def last_result(process: subprocess.Popen, timeout: float) -> bytes:
                 if not line and part and not part.startswith(b"{"):
                     line.append(part[0])
                 elif not line or line.startswith(b"{"):
-                    line.extend(part)
+                    # Retain one extra byte to detect overflow. A later line may still be the result.
+                    line.extend(part[: MAX_RESULT_BYTES + 1 - len(line)])
     process.wait(timeout=deadline - time.monotonic())
-    return bytes(line or last).strip()
+    return bytes(line or last)
 
 
 def run_one(cmd: str, cwd: str | Path, timeout: float) -> dict:
@@ -72,12 +75,16 @@ def run_one(cmd: str, cwd: str | Path, timeout: float) -> dict:
     passed = process.returncode == 0
     if not last.startswith(b"{"):
         return {"pass": passed}
+    if len(last) > MAX_RESULT_BYTES:
+        return {"pass": False, "error": "JSON result exceeds 1 MiB"}
     try:
-        out = parse_json(last.decode())
+        out = parse_json(last.strip().decode())
     except (TypeError, ValueError, RecursionError):
         return {"pass": False, "error": "invalid JSON result"}
     if type(out.get("pass")) is not bool:
         return {"pass": False, "error": "invalid pass flag"}
+    if out["pass"] and "error" in out:
+        return {"pass": False, "error": "passing result includes an error"}
     result = {"pass": passed and out["pass"]}
     if "metric" in out:
         if not isinstance(out["metric"], str) or not out["metric"].strip():
@@ -110,14 +117,18 @@ def cycle_number(cadence: dict, now: datetime) -> int:
 
 
 def clean_commit(checkout: Path) -> str:
-    root, sha = subprocess.check_output(
-        ["git", "rev-parse", "--show-toplevel", "HEAD"], cwd=checkout, text=True
-    ).splitlines()
+    try:
+        root, sha = subprocess.check_output(
+            ["git", "rev-parse", "--show-toplevel", "HEAD"], cwd=checkout, text=True, stderr=subprocess.PIPE
+        ).splitlines()
+    except subprocess.CalledProcessError as exc:
+        raise ValueError(f"expected a Git checkout with a commit at {checkout}") from exc
     if not checkout.samefile(root):
         raise ValueError(f"expected a repository root: {checkout}")
     changes = subprocess.check_output(
         ["git", "status", "--porcelain=v1", "--ignore-submodules=none", "--untracked-files=normal"],
         cwd=checkout,
+        stderr=subprocess.PIPE,
     )
     if changes:
         first = changes.splitlines()[0].decode(errors="replace")
@@ -144,6 +155,9 @@ def score(manifest, experiment, base, head, timeout):
                 return
             result = run_one(ev["run"], checkout, min(timeout, remaining))
             if result.get("error") == "timeout":
+                if is_base:
+                    result["error"] = "baseline timeout"
+                experiment["evaluator_results"][name] = result
                 experiment["status"] = "timeout" if timeout < remaining else "over_budget"
                 return
             if measured and "error" not in result:
@@ -189,13 +203,13 @@ def evaluate(args):
     validate(exp, "records/experiment")
     if args.timeout <= 0:
         raise ValueError("timeout must be positive")
-    if budget_errors(manifest["budget"]["per_experiment"], usage):
+    if budget_errors(manifest, usage):
         exp["status"] = "over_budget"
     elif not blocked_paths(exp["paths"], manifest["targets"]):
         started = time.monotonic()
         score(manifest, exp, args.base, args.head, args.timeout)
         usage["minutes"] += (time.monotonic() - started) / 60
-        if exp["status"] == "done" and budget_errors(manifest["budget"]["per_experiment"], usage):
+        if exp["status"] == "done" and budget_errors(manifest, usage):
             exp["status"] = "over_budget"
         if clean_commit(args.base) != base_sha or clean_commit(args.head) != head_sha:
             raise ValueError("checkout revision changed during scoring")

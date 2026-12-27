@@ -12,8 +12,10 @@ Prints the Decision record as JSON. Exit code: 0 keep, 1 revert, 2 needs-human, 
 
 import argparse
 import json
+import os
 import subprocess
 import sys
+from collections import deque
 from decimal import Decimal
 from pathlib import Path
 
@@ -24,14 +26,14 @@ from loopylib import (
     changed_paths,
     finite,
     load_manifest,
-    matches_any,
     parse_json,
     timestamp,
+    touches_protected,
     valid_counter,
     validate,
 )
 
-VERSION = "loopy-decide/0.1.2"
+VERSION = "loopy-decide/0.1.3"
 EXIT = {"keep": 0, "revert": 1, "needs-human": 2}
 
 
@@ -41,7 +43,7 @@ def _number(value):
 
 
 def _passed(ev, result):
-    if result.get("pass") is not True:
+    if result.get("pass") is not True or "error" in result:
         return False
     if "metric" not in ev:
         return True
@@ -119,10 +121,10 @@ def decide(manifest, exp, now=None):
         return verdict("revert")
 
     # 2. Budget respected.
-    over = budget_errors(manifest["budget"]["per_experiment"], exp.get("usage", {}))
+    over = budget_errors(manifest, exp.get("usage", {}))
     if exp.get("status") != "done":
         over.append(f"status {exp.get('status')}")
-    if not gate("budget", not over, "; ".join(over) or "within per_experiment"):
+    if not gate("budget", not over, "; ".join(over) or "experiment within limits"):
         return verdict("revert")
 
     # 3. Required evaluators pass.
@@ -163,7 +165,7 @@ def decide(manifest, exp, now=None):
         return verdict("revert")
 
     # 6. Human sign-off: sign-off paths, or a gain too large to trust without a look.
-    signoff = [x for x in paths if matches_any(x, gates.get("human_signoff", []))]
+    signoff = [x for x in paths if touches_protected(x, gates.get("human_signoff", []))]
     review = gates.get("review_above")
     surprising = review is not None and gain > _number(review)
     why = []
@@ -187,6 +189,25 @@ def verify_usage(actual: dict, trusted: dict) -> None:
             raise ValueError(f"invalid runner {key}")
         if not valid_counter(key, actual.get(key)) or actual[key] < minimum:
             raise ValueError(f"experiment understates runner {key}")
+    if "pool" in trusted:
+        if not isinstance(trusted["pool"], str):
+            raise ValueError("invalid runner pool")
+        if actual.get("pool") != trusted["pool"]:
+            raise ValueError("experiment does not match runner pool")
+
+
+def append_decision(path: Path, decision: dict) -> None:
+    """Preserve the last JSONL record even when it lacks a final newline."""
+    record = json.dumps(decision, separators=(",", ":")).encode() + b"\n"
+    with path.open("a+b") as ledger:
+        if ledger.tell():
+            ledger.seek(-1, os.SEEK_END)
+            if ledger.read(1) != b"\n":
+                # Only scan a ledger with an unterminated record. Don't append after a torn write.
+                ledger.seek(0)
+                parse_json(deque(ledger, maxlen=1)[0].decode())
+                record = b"\n" + record
+        ledger.write(record)
 
 
 def main(argv=None):
@@ -216,8 +237,7 @@ def main(argv=None):
         decision = decide(manifest, exp)
         validate(decision, "records/decision")
         if a.out:
-            with Path(a.out).open("a", encoding="utf-8") as ledger:
-                ledger.write(json.dumps(decision, separators=(",", ":")) + "\n")
+            append_decision(Path(a.out), decision)
     except (OSError, subprocess.SubprocessError, TypeError, ValueError, RecursionError) as exc:
         print(json.dumps({"error": str(exc)}), file=sys.stderr)
         return 3

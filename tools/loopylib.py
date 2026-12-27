@@ -4,6 +4,7 @@ import json
 import math
 import re
 import subprocess
+from collections.abc import Iterable
 from datetime import UTC, datetime
 from fractions import Fraction
 from functools import cache, lru_cache
@@ -69,7 +70,7 @@ ManifestLoader.add_constructor("tag:yaml.org,2002:timestamp", ManifestLoader.con
 
 @cache
 def validator(name: str) -> Draft202012Validator:
-    schema = json.loads((SCHEMA / f"{name}.schema.json").read_text(encoding="utf-8"))
+    schema = parse_json((SCHEMA / f"{name}.schema.json").read_text(encoding="utf-8"))
     return Draft202012Validator(schema, format_checker=FormatChecker())
 
 
@@ -83,12 +84,13 @@ def validate(data: dict, name: str) -> None:
 
 
 def load_manifest(path: str | Path) -> dict[str, Any]:
+    # Invalid explicit scalar tags such as !!bool can raise built-in exceptions in PyYAML.
     try:
         data = yaml.load(Path(path).read_text(encoding="utf-8"), Loader=ManifestLoader)
         if not isinstance(data, dict):
             raise TypeError("manifest must be a mapping")
         json.dumps(data, allow_nan=False)
-    except (yaml.YAMLError, TypeError, RecursionError) as exc:
+    except (yaml.YAMLError, TypeError, ValueError, LookupError, RecursionError) as exc:
         raise ValueError(f"invalid YAML: {exc}") from exc
     validate(data, "loopy")
     check_manifest(data)
@@ -104,6 +106,14 @@ def parse_tokens(value: int | str) -> int:
     if count.denominator != 1:
         raise ValueError(f"fractional token count: {value!r}")
     return int(count)
+
+
+def canonical_path(path: str) -> bool:
+    return (
+        "\\" not in path
+        and all(part not in {"", ".", ".."} for part in path.split("/"))
+        and all(ord(c) >= 32 for c in path)
+    )
 
 
 def check_manifest(m: dict) -> None:
@@ -137,6 +147,11 @@ def check_manifest(m: dict) -> None:
 
     if gates.get("auto_merge") and not gates.get("human_signoff"):
         raise ValueError("auto_merge needs human_signoff paths")
+    # An unmatchable frozen or sign-off pattern would silently leave files unprotected.
+    for section, key in (("targets", "editable"), ("targets", "frozen"), ("gates", "human_signoff")):
+        for pattern in m[section].get(key, []):
+            if not canonical_path(pattern):
+                raise ValueError(f"{section}.{key}: expected a repository-relative glob, got {pattern!r}")
     if m["funding"]["model"] == "pooled" and isinstance(m["funding"]["approvers"], list):
         raise ValueError("pooled funding requires a governance adapter")
 
@@ -156,7 +171,7 @@ def check_manifest(m: dict) -> None:
 
 
 @lru_cache(maxsize=512)
-def glob_to_regex(pattern):
+def glob_to_regex(pattern: str) -> re.Pattern[str]:
     """Gitignore-style globs: ** crosses folders, * and ? stay inside one."""
     out, i = [], 0
     while i < len(pattern):
@@ -179,8 +194,18 @@ def glob_to_regex(pattern):
     return re.compile("^" + "".join(out) + "$")
 
 
-def matches_any(path: str, patterns) -> bool:
+def matches_any(path: str, patterns: Iterable[str]) -> bool:
     return any(glob_to_regex(pattern).fullmatch(path) for pattern in patterns)
+
+
+def touches_protected(path: str, patterns: Iterable[str]) -> bool:
+    """A file or symlink at the root of a protected tree also changes that tree."""
+    return any(
+        pattern.startswith(path + "/")
+        or glob_to_regex(pattern).fullmatch(path)
+        or (pattern.endswith("/**") and glob_to_regex(pattern[:-3]).fullmatch(path))
+        for pattern in patterns
+    )
 
 
 def blocked_paths(paths: list[str], targets: dict) -> str:
@@ -189,13 +214,9 @@ def blocked_paths(paths: list[str], targets: dict) -> str:
         return "empty diff"
     frozen = (*ALWAYS_FROZEN, *targets.get("frozen", []))
     for path in paths:
-        if (
-            "\\" in path
-            or any(part in {"", ".", ".."} for part in path.split("/"))
-            or any(ord(c) < 32 for c in path)
-        ):
+        if not canonical_path(path):
             return f"invalid path: {path!r}"
-        if matches_any(path, frozen) or any(pattern.startswith(path + "/") for pattern in frozen):
+        if touches_protected(path, frozen):
             return f"frozen: {path!r}"
         if not matches_any(path, targets["editable"]):
             return f"not editable: {path!r}"
@@ -207,15 +228,25 @@ def changed_paths(base: str, head: str, checkout: Path, manifest: str | Path) ->
     if not all(re.fullmatch("[0-9a-f]{40}|[0-9a-f]{64}", sha) for sha in (base, head)):
         raise ValueError("expected full commit hashes")
     # A three-dot diff can conceal changes to the scorer made after a branch split.
-    ancestor = subprocess.run(["git", "merge-base", "--is-ancestor", base, head], cwd=checkout, check=False)
+    ancestor = subprocess.run(
+        ["git", "merge-base", "--is-ancestor", base, head], cwd=checkout, capture_output=True, check=False
+    )
     if ancestor.returncode:
+        if ancestor.returncode != 1:
+            raise ValueError("could not verify ancestry of the selected commits")
         raise ValueError("candidate must include the selected base commit before scoring")
-    committed = subprocess.check_output(["git", "show", f"{base}:loopy.yml"], cwd=checkout, text=True)
+    committed = subprocess.check_output(
+        ["git", "cat-file", "blob", f"{base}:loopy.yml"],
+        cwd=checkout,
+        stderr=subprocess.PIPE,
+        encoding="utf-8",
+    )
     if committed != Path(manifest).read_text(encoding="utf-8"):
         raise ValueError("manifest does not match loopy.yml at the selected base commit")
     output = subprocess.check_output(
         ["git", "diff", "--no-renames", "--ignore-submodules=none", "--name-only", "-z", base, head, "--"],
         cwd=checkout,
+        stderr=subprocess.PIPE,
     )
     return output.decode().split("\0")[:-1]
 
@@ -224,13 +255,31 @@ def valid_counter(unit: str, value) -> bool:
     return finite(value) and value >= 0 and (unit != "tokens" or type(value) is int)
 
 
-def budget_errors(cap: dict, use: dict) -> list[str]:
+def budget_errors(manifest: dict, use: dict) -> list[str]:
+    """Check one experiment. The runner accounts for prior spend in each period."""
+    budget = manifest["budget"]
+    cap = budget["per_experiment"]
     over = []
-    for unit, maximum in cap.items():
-        value = use.get(unit, -1)
+    for unit in ("tokens", "minutes"):
+        value, maximum = use.get(unit, -1), cap[unit]
         limit = parse_tokens(maximum) if unit == "tokens" else maximum
         if not valid_counter(unit, value):
             over.append(f"missing or invalid {unit}")
         elif value > limit:
             over.append(f"{unit} {value} > {maximum}")
+
+    if "usd" not in use and "usd" not in cap:
+        return over
+    usd = use.get("usd", -1)
+    if not valid_counter("usd", usd):
+        return [*over, "missing or invalid usd"]
+    for period in ("per_experiment", "per_cycle", "per_day", "per_month"):
+        maximum = budget.get(period, {}).get("usd")
+        if maximum is not None and usd > maximum:
+            over.append(f"{period}.usd {usd} > {maximum}")
+    for pool in manifest.get("funding", {}).get("pools", []):
+        if pool["id"] == use.get("pool"):
+            for period, maximum in pool["cap"].items():
+                if usd > maximum:
+                    over.append(f"pool {pool['id']}.{period} {usd} > {maximum}")
     return over

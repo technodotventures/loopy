@@ -7,23 +7,26 @@
   "required": ["type", "id", "cycle", "proposal", "commit", "paths", "evaluator_results", "usage", "status", "at"],
   "properties": {
     "type": { "const": "experiment" },
-    "id": { "type": "string", "pattern": "^exp-[A-Za-z0-9._-]+$" },
+    "id": { "type": "string", "pattern": "^exp-[A-Za-z0-9._-]+(?![\\s\\S])" },
     "cycle": { "type": "integer", "minimum": 1 },
-    "proposal": { "type": "string", "minLength": 1 },
-    "commit": { "type": "string", "pattern": "^[0-9a-f]{7,64}$" },
-    "base_commit": { "type": "string", "pattern": "^[0-9a-f]{7,64}$" },
+    "proposal": { "type": "string", "pattern": "\\S" },
+    "commit": { "type": "string", "pattern": "^[0-9a-f]{7,64}(?![\\s\\S])" },
+    "base_commit": { "type": "string", "pattern": "^[0-9a-f]{7,64}(?![\\s\\S])" },
     "pr": { "type": "string", "format": "uri" },
-    "paths": { "type": "array", "items": { "type": "string" }, "description": "Every path in the diff" },
+    "paths": { "type": "array", "items": { "type": "string" }, "uniqueItems": true, "description": "Every path in the diff" },
     "evaluator_results": {
       "type": "object",
       "description": "Keyed by evaluator id",
       "additionalProperties": {
         "type": "object",
         "required": ["pass"],
+        "if": { "required": ["error"] },
+        "then": { "properties": { "pass": { "const": false } } },
         "properties": {
-          "metric": { "type": "string" },
+          "metric": { "type": "string", "pattern": "\\S" },
           "value": { "type": "number" },
           "baseline": { "type": "number", "description": "Value on the current version" },
+          "error": { "type": "string", "pattern": "\\S" },
           "pass": { "type": "boolean" }
         }
       }

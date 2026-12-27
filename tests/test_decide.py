@@ -1,12 +1,13 @@
 import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
-from decide import decide, verify_usage
+from decide import append_decision, decide, verify_usage
 from loopylib import glob_to_regex, parse_tokens
 
 MANIFEST = {
@@ -70,6 +71,32 @@ class Gates(unittest.TestCase):
     def test_over_token_budget_reverts(self):
         self.assertEqual(v(exp(usage={"tokens": 300_001, "minutes": 1}))["verdict"], "revert")
 
+    def test_spend_must_fit_each_budget_period(self):
+        counts = {"tokens": 5, "minutes": 1}
+        for period in ("per_experiment", "per_cycle", "per_day", "per_month"):
+            with self.subTest(period=period):
+                budget = dict(MANIFEST["budget"])
+                budget[period] = {**budget.get(period, {}), "usd": 3}
+                manifest = dict(MANIFEST, budget=budget)
+                expected = "revert" if period == "per_experiment" else "keep"
+                self.assertEqual(v(exp(usage=counts), manifest)["verdict"], expected)
+                self.assertEqual(v(exp(usage=dict(counts, usd=3)), manifest)["verdict"], "keep")
+                decision = v(exp(usage=dict(counts, usd=3.01)), manifest)
+                self.assertEqual(decision["verdict"], "revert")
+                self.assertIn(period, decision["gate_trace"][-1]["detail"])
+
+    def test_only_the_charged_pool_limits_the_experiment(self):
+        pools = [
+            {"id": "owner", "cap": {"usd_per_month": 20}},
+            {"id": "sponsor", "cap": {"usd_per_day": 1, "usd_per_month": 10}},
+        ]
+        manifest = dict(MANIFEST, funding={"pools": pools})
+        usage = {"tokens": 5, "minutes": 1, "usd": 2}
+        self.assertEqual(v(exp(usage=dict(usage, pool="owner")), manifest)["verdict"], "keep")
+        decision = v(exp(usage=dict(usage, pool="sponsor")), manifest)
+        self.assertEqual(decision["verdict"], "revert")
+        self.assertIn("sponsor.usd_per_day", decision["gate_trace"][-1]["detail"])
+
     def test_timeout_reverts(self):
         self.assertEqual(v(exp(status="timeout"))["verdict"], "revert")
 
@@ -109,7 +136,9 @@ class Gates(unittest.TestCase):
         self.assertEqual(v(e, m)["verdict"], "revert")
 
     def test_signoff_needs_human(self):
-        self.assertEqual(v(exp(paths=["docs/spec/x.md"]))["verdict"], "needs-human")
+        for path in ("docs/spec/x.md", "docs/spec"):
+            self.assertEqual(v(exp(paths=[path]))["verdict"], "needs-human", path)
+        self.assertEqual(v(exp(paths=["docs/specimen"]))["verdict"], "keep")
 
     def test_surprising_gain_needs_human(self):
         m = dict(MANIFEST, gates=dict(MANIFEST["gates"], review_above=5))
@@ -148,6 +177,16 @@ class Gates(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "invalid runner usd"):
             verify_usage(trusted, dict(counts, usd=-1))
 
+    def test_funding_pool_must_match_the_runner(self):
+        counts = {"tokens": 5, "minutes": 1}
+        trusted = dict(counts, pool="core")
+        verify_usage(trusted, trusted)
+        for actual in (counts, dict(counts, pool="sponsor")):
+            with self.assertRaisesRegex(ValueError, "runner pool"):
+                verify_usage(actual, trusted)
+        with self.assertRaisesRegex(ValueError, "invalid runner pool"):
+            verify_usage(counts, dict(counts, pool=None))
+
     def test_noncanonical_or_protected_paths_revert(self):
         m = dict(MANIFEST, targets={"editable": ["**"]})
         for path in [
@@ -185,6 +224,7 @@ class Gates(unittest.TestCase):
             for fields in [
                 {"pass": False},
                 {"pass": "false"},
+                {"error": "failed to run"},
                 {"value": True},
                 {"baseline": float("nan")},
                 {"value": float("inf")},
@@ -267,6 +307,22 @@ class Pareto(unittest.TestCase):
 
 
 class Helpers(unittest.TestCase):
+    def test_append_preserves_unterminated_records_and_rejects_partial_json(self):
+        root = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        ledger = root / "ledger.jsonl"
+        previous = b'{"id":"exp-0"}\n{"id":"exp-1"}'
+        ledger.write_bytes(previous)
+        decision = v(exp())
+        append_decision(ledger, decision)
+        append_decision(ledger, decision)
+        self.assertTrue(ledger.read_bytes().startswith(previous + b"\n"))
+        self.assertEqual([json.loads(line) for line in ledger.read_bytes().splitlines()[2:]], [decision] * 2)
+        partial = previous + b'\n{"id":'
+        ledger.write_bytes(partial)
+        with self.assertRaises(ValueError):
+            append_decision(ledger, decision)
+        self.assertEqual(ledger.read_bytes(), partial)
+
     def test_tokens(self):
         self.assertEqual(parse_tokens("400k"), 400_000)
         self.assertEqual(parse_tokens("20M"), 20_000_000)

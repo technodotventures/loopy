@@ -5,6 +5,9 @@
   "description": "The summary of one cycle. Stored as .loopy/cycles/<n>/report.json next to report.md. Written by the report agent.",
   "type": "object",
   "required": ["type", "cycle", "window", "budget_used", "shipped", "rejected"],
+  "$defs": {
+    "ids": { "type": "array", "items": { "type": "string", "pattern": "\\S" }, "uniqueItems": true }
+  },
   "properties": {
     "type": { "const": "cycle_report" },
     "cycle": { "type": "integer", "minimum": 1 },
@@ -26,9 +29,9 @@
         "by_pool": { "type": "object", "additionalProperties": { "type": "number", "minimum": 0 } }
       }
     },
-    "shipped": { "type": "array", "items": { "type": "string" }, "description": "Experiment ids kept and merged" },
-    "rejected": { "type": "array", "items": { "type": "string" } },
-    "carried": { "type": "array", "items": { "type": "string" }, "description": "Proposal ids moved to the next cycle" },
+    "shipped": { "$ref": "#/$defs/ids", "description": "Experiment ids kept and merged" },
+    "rejected": { "$ref": "#/$defs/ids" },
+    "carried": { "$ref": "#/$defs/ids", "description": "Proposal ids moved to the next cycle" },
     "primary": { "type": "object", "properties": { "start": { "type": "number" }, "end": { "type": "number" } } },
     "sealed_scores": { "type": "object", "additionalProperties": { "type": "number" } },
     "overfit_flag": { "type": "boolean", "description": "Sealed score fell while the dev score rose" },
